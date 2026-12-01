@@ -107,7 +107,7 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
   public query: (typeof AbstractDriver)['prototype']['query'] = async (query, opt = {}) => {
     const run = () => this.open().then(async (conn): Promise<NSDatabase.IResult[]> => {
       const { requestId } = opt;
-      return new Promise(async (resolve, reject) => {
+      return new Promise(async (resolve) => {
           let currentQuery:string;
           let resultsAgg: NSDatabase.IResult[] = [];
           const messages = [];
