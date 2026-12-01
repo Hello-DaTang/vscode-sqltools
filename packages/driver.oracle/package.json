@@ -1,0 +1,82 @@
+{
+  "name": "sqltools-driver-oracle",
+  "displayName": "SQLTools Oracle (Hello-DaTang)",
+  "description": "SQLTools Oracle driver maintained in the Hello-DaTang fork",
+  "version": "0.1.18",
+  "engines": {
+    "vscode": "^1.78.0"
+  },
+  "publisher": "Hello-DaTang",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hello-DaTang/vscode-sqltools.git",
+    "directory": "packages/driver.oracle"
+  },
+  "bugs": {
+    "url": "https://github.com/Hello-DaTang/vscode-sqltools/issues"
+  },
+  "keywords": [
+    "sqltools-driver",
+    "oracle"
+  ],
+  "galleryBanner": {
+    "theme": "light",
+    "color": "#fafafa"
+  },
+  "icon": "icon.png",
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Formatters",
+    "Other"
+  ],
+  "extensionDependencies": [
+    "mtxr.sqltools"
+  ],
+  "activationEvents": [
+    "*",
+    "onLanguage:sql",
+    "onCommand:sqltools.*"
+  ],
+  "main": "./out/extension.js",
+  "scripts": {
+    "test:tsc": "tsc --noEmit -p ./tsconfig.json --skipLibCheck",
+    "clean": "rimraf -rf out dist *.vsix",
+    "predev": "yarn run clean",
+    "dev": "yarn run watch",
+    "prebuild": "yarn run clean && yarn run tsc-check",
+    "build": "cross-env NODE_ENV=production concurrently \"npm:build:*\"",
+    "build:ext": "yarn run compile:ext --define:process.env.NODE_ENV=\"'production'\" --minify-whitespace",
+    "build:ls": "yarn run compile:ls --define:process.env.NODE_ENV=\"'production'\" --minify-whitespace",
+    "esbuild": "esbuild --platform=node --tsconfig=./tsconfig.json --external:vscode --color=true --format=cjs --loader:.node=file",
+    "prepackage": "yarn run build",
+    "package": "vsce package --yarn --allow-star-activation -o .",
+    "compile:ext": "yarn run esbuild --bundle ./src/extension.ts --outfile=./out/extension.js --target=es2017 --define:process.env.PRODUCT=\"'ext'\"",
+    "compile:ls": "yarn run esbuild --bundle ./src/ls/plugin.ts --outfile=./out/ls/plugin.js --target=es2015 --define:process.env.PRODUCT=\"'ls'\"",
+    "tsc-check": "yarn run ts --noEmit --preserveWatchOutput --skipLibCheck",
+    "watch": "concurrently \"npm:watch:*\"",
+    "watch:ext": "yarn run compile:ext --define:process.env.NODE_ENV=\"'development'\" --sourcemap --watch",
+    "watch:ls": "yarn run compile:ls --define:process.env.NODE_ENV=\"'development'\" --sourcemap --watch",
+    "dev:tsc": "yarn run tsc-check -w",
+    "ts": "tsc -p ."
+  },
+  "devDependencies": {
+    "@sqltools/base-driver": "^0.2.4",
+    "@sqltools/types": "^0.2.1",
+    "@types/node": "^14.0.9",
+    "@types/oracledb": "6.10.0",
+    "@types/vscode": "^1.72.0",
+    "concurrently": "^5.2.0",
+    "cross-env": "^7.0.2",
+    "env-paths": "^2.2.0",
+    "make-dir": "^3.1.0",
+    "esbuild": "^0.28.1",
+    "rimraf": "^3.0.2",
+    "typescript": "~4.8.3",
+    "uuid": "^9.0.0",
+    "@vscode/vsce": "^2.19.0"
+  },
+  "homepage": "https://github.com/Hello-DaTang/vscode-sqltools/tree/dev/packages/driver.oracle"
+}
