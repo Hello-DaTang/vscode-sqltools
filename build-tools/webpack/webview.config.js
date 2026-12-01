@@ -59,7 +59,10 @@ module.exports = exports = function getWebviewConfig({ entries, packagePath }) {
               },
             },
             'resolve-url-loader',
-            'sass-loader',
+            {
+              loader: 'sass-loader',
+              options: { implementation: require('sass'), sourceMap: true },
+            },
           ],
         },
         {
@@ -77,7 +80,10 @@ module.exports = exports = function getWebviewConfig({ entries, packagePath }) {
               },
             },
             'resolve-url-loader',
-            'sass-loader',
+            {
+              loader: 'sass-loader',
+              options: { implementation: require('sass'), sourceMap: true },
+            },
           ],
         },
         {
