@@ -1,16 +1,18 @@
 import { EXT_NAMESPACE, DISPLAY_NAME, EXT_CONFIG_NAMESPACE } from '@sqltools/util/constants';
 import { getConnectionId } from '@sqltools/util/connection';
 import WebviewProvider from '@sqltools/vscode/webview-provider';
-import { commands } from 'vscode';
+import { commands, env } from 'vscode';
 import { IConnection } from '@sqltools/types';
 import { UIAction } from './ui/screens/Settings/actions';
 import { SettingsScreenState } from './ui/screens/Settings/interfaces';
 import { driverPluginExtension, getInstalledDrivers, getDriverSchemas } from '../extension-util';
 
+const t = (en: string, zh: string) => env.language.toLowerCase().startsWith('zh') ? zh : en;
+
 export default class SettingsWebview extends WebviewProvider {
   protected cssVariables: { [name: string]: string; };
   protected id: string = 'Settings';
-  protected title: string = `${DISPLAY_NAME} Settings`;
+  protected title: string = `${DISPLAY_NAME} ${t('Settings', '设置')}`;
 
   private updateConnection = async ({ connInfo, globalSetting, editId }) => {
     connInfo = await this.parseBeforeSave({ connInfo });
@@ -19,7 +21,7 @@ export default class SettingsWebview extends WebviewProvider {
     .then(() => {
       const partialState: Partial<SettingsScreenState> = {
         formData: { ...connInfo, id: getConnectionId(connInfo) },
-        externalMessage: `${connInfo.name} updated!`,
+        externalMessage: t(`${connInfo.name} updated!`, `${connInfo.name} 已更新！`),
         externalMessageType: 'success',
         // globalSetting,
       }
@@ -40,7 +42,7 @@ export default class SettingsWebview extends WebviewProvider {
     .then(() => {
       const partialState: Partial<SettingsScreenState> = {
         formData: { ...connInfo, id: getConnectionId(connInfo) },
-        externalMessage: `${connInfo.name} was added to your settings!`,
+        externalMessage: t(`${connInfo.name} was added to your settings!`, `${connInfo.name} 已添加到设置！`),
         externalMessageType: 'success',
         // globalSetting,
       }
@@ -63,7 +65,7 @@ export default class SettingsWebview extends WebviewProvider {
       connInfo = await this.parseBeforeSave({ connInfo });
       const res = await commands.executeCommand<any>(`${EXT_NAMESPACE}.testConnection`, connInfo);
       if (res && res.notification) {
-        const externalMessage = `You need to fix some connection issues. Check notifications at the right-hand end of status bar.`
+        const externalMessage = t('You need to fix some connection issues. Check notifications at the right-hand end of status bar.', '连接存在问题，请查看状态栏右侧的通知。')
         return this.sendMessage(UIAction.RESPONSE_TEST_CONNECTION_WARNING, { externalMessage });
       }
       this.sendMessage(UIAction.RESPONSE_TEST_CONNECTION_SUCCESS, { connInfo });     

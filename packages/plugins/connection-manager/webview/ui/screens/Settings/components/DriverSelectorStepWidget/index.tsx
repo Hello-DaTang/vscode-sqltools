@@ -1,3 +1,4 @@
+import { t } from '../../../../lib/i18n';
 import React, { useCallback } from 'react';
 import Container from '@material-ui/core/Container';
 import Grid from '@material-ui/core/Grid';
@@ -37,7 +38,7 @@ const DriverSelectorStepWidget = () => {
 
   return (
     <>
-      <h5>Select your database driver</h5>
+      <h5>{t('Select your database driver', '选择数据库驱动')}</h5>
       <hr />
       <Container maxWidth='sm'>
         {installedDrivers.length > 0 && (
@@ -67,14 +68,14 @@ const DriverSelectorStepWidget = () => {
           >
             <div>
               <Message>
-                Couldn't find any installed drivers.
+                {t("Couldn't find any installed drivers.", '未找到已安装的驱动。')}
                 <p>
                   <a
                     href={`command:workbench.extensions.search?${encodeURIComponent(
                       '"@tag:sqltools-driver"'
                     )}`}
                   >
-                    Search VS Code Marketplace
+                    {t('Search VS Code Marketplace', '搜索 VS Code 扩展市场')}
                   </a>
                 </p>
               </Message>
@@ -83,9 +84,9 @@ const DriverSelectorStepWidget = () => {
               <CircularProgress size='20px' />
               <p>
                 <strong>
-                  Don't worry, we are still looking for installed drivers.
+                  {t("Don't worry, we are still looking for installed drivers.", '正在查找已安装的驱动。')}
                   <br />
-                  Try installing drivers before proceeding.
+                  {t('Try installing drivers before proceeding.', '请先安装所需驱动。')}
                 </strong>
               </p>
             </div>
@@ -108,7 +109,7 @@ const DriverSelectorStepWidget = () => {
                   '"@tag:sqltools-driver"'
                 )}`}
               >
-                Get more drivers
+                {t('Get more drivers', '获取更多驱动')}
               </a>
             </p>
           </Grid>

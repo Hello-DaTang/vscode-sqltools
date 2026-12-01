@@ -17,7 +17,8 @@ html,
   color: var(--sqltools-color);
   background: var(--sqltools-backgroundColor);
 }
-input, select {
+input, select, textarea, button, option {
+  font: inherit;
   color: var(--sqltools-color);
 }
 body {
@@ -107,7 +108,7 @@ button {
   padding: 4px 8px;
   color: var(--sqltools-linkColorFg);
   border: 1px solid var(--vscode-input-border);
-  text-transform: uppercase;
+  text-transform: none;
   cursor: pointer;
   &:focus {
     outline: 1px solid var(--vscode-focusBorder);
@@ -121,5 +122,5 @@ button {
 }
 
 code, pre {
-  font-family: var(--vscode-editor-font-family, var(--font-family));
+  font-family: var(--vscode-editor-font-family, monospace);
 }

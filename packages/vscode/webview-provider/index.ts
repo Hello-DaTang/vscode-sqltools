@@ -1,4 +1,4 @@
-import { Uri, commands, Disposable, EventEmitter, ViewColumn, WebviewPanel, window } from 'vscode';
+import { Uri, commands, Disposable, EventEmitter, ViewColumn, WebviewPanel, window, env } from 'vscode';
 import { getIconPaths } from '@sqltools/vscode/icons';
 import Context from '@sqltools/vscode/context';
 import { EXT_NAMESPACE } from '@sqltools/util/constants';
@@ -23,7 +23,7 @@ export default abstract class WebviewProvider<State = any> implements Disposable
       .join(';');
 
     return `<!DOCTYPE html>
-<html>
+<html lang="${env.language.replace(/[^a-zA-Z0-9-]/g, '')}">
 <head>
   <meta charset="utf-8" />
   <title>${this.title}</title>

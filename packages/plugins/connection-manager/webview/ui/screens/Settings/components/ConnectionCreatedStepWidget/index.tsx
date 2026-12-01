@@ -1,3 +1,4 @@
+import { t } from '../../../../lib/i18n';
 import React from 'react';
 import Syntax from '../../../../components/Syntax';
 import Button from '../../../../components/Button';
@@ -20,13 +21,13 @@ const ConnectionCreatedStepWidget = () => {
 
   return (
     <>
-      <h5>Review connection details</h5>
+      <h5>{t('Review connection details', '检查连接详情')}</h5>
       <hr />
       <DriverIcon driver={driver} />
       <div style={{ minHeight: '150px' }}>
         <h4>{externalMessage}</h4>
         <details open>
-          <summary>Review JSON Syntax</summary>
+          <summary>{t('Review JSON Syntax', '查看 JSON 配置')}</summary>
           <Syntax
             code={connSettings}
             language='json'
@@ -44,7 +45,7 @@ const ConnectionCreatedStepWidget = () => {
               }.selectConnection?${JSON.stringify(id)}`
             )}
           >
-            Connect Now
+            {t('Connect Now', '立即连接')}
           </Button>
           <Button
             a
@@ -57,10 +58,10 @@ const ConnectionCreatedStepWidget = () => {
               }.deleteConnection?${JSON.stringify(id)}`
             )}
           >
-            Delete {connSettings.name}
+            {t('Delete', '删除')} {connSettings.name}
           </Button>
           <Button onClick={reset} float='right'>
-            Create Another
+            {t('Create Another', '新增其他连接')}
           </Button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { t, isChinese } from '../../../../lib/i18n';
 import React, { useCallback, useMemo, useState } from 'react';
 import Paper from '@material-ui/core/Paper';
 import {
@@ -40,6 +41,21 @@ import QueryError from '../QueryError';
 import { MenuProvider } from '../../context/MenuContext';
 import useCurrentResult from '../../hooks/useCurrentResult';
 import useContextAction from '../../hooks/useContextAction';
+
+// Menu action IDs remain in English; only displayed labels are localized.
+const menuLabels: Record<string, string> = {
+  [MenuActions.FilterByValueOption]: '按 {contextAction} 筛选',
+  [MenuActions.ReRunQueryOption]: '重新执行此查询',
+  [MenuActions.ClearSelection]: '清除选择',
+  [MenuActions.ClearFiltersOption]: '清除全部筛选',
+  [MenuActions.CopyCellOption]: '复制 {contextAction}',
+  [MenuActions.CopyRowOption]: '复制选中的 JSON 行',
+  [MenuActions.SaveCSVOption]: '将结果保存为 CSV',
+  [MenuActions.SaveJSONOption]: '将结果保存为 JSON',
+  [MenuActions.OpenEditorWithValueOption]: '在编辑器中打开 {contextAction}',
+  [MenuActions.OpenEditorWithRowOption]: '在编辑器中打开选中的 JSON 行',
+};
+const menuLabel = (action: MenuActions) => t(action, menuLabels[action] || action);
 
 const Table = ({ setContextState }) => {
   const [filters, setFilters] = useState<(Filter & { regex?: RegExp })[]>([]);
@@ -157,20 +173,20 @@ const Table = ({ setContextState }) => {
     if (row) {
       let cellValue = row[colname];
       const cellValueIsObject = cellValue && (Array.isArray(cellValue) ?? cellValue.toString() === '[object Object]');
-      const replaceString = cellValueIsObject ? 'Cell Value' : `'${cellValue}'`;
+      const replaceString = cellValueIsObject ? t('Cell Value', '单元格值') : `'${cellValue}'`;
       if (typeof cellValue !== 'undefined' && !cellValueIsObject) {
         cellOptions.push({
-          label: MenuActions.FilterByValueOption.replace('{contextAction}', replaceString),
+          label: menuLabel(MenuActions.FilterByValueOption).replace('{contextAction}', replaceString),
           value: MenuActions.FilterByValueOption,
         });
       }
       cellOptions.push(
         {
-          label: MenuActions.CopyCellOption.replace('{contextAction}', replaceString),
+          label: menuLabel(MenuActions.CopyCellOption).replace('{contextAction}', replaceString),
           value: MenuActions.CopyCellOption,
         },
         {
-          label: MenuActions.OpenEditorWithValueOption.replace('{contextAction}', replaceString),
+          label: menuLabel(MenuActions.OpenEditorWithValueOption).replace('{contextAction}', replaceString),
           value: MenuActions.OpenEditorWithValueOption,
         },
       );
@@ -205,7 +221,7 @@ const Table = ({ setContextState }) => {
     if (options[options.length - 1] === MenuActions.Divider) {
       options.pop()
     }
-    return options;
+    return options.map(option => typeof option === 'string' && option !== MenuActions.Divider ? { value: option, label: menuLabel(option as MenuActions) } : option);
   }, [JSON.stringify(selection), JSON.stringify(filters), rows, rows.length]);
 
   let pagingProps: PagingStateProps = {};
@@ -238,7 +254,7 @@ const Table = ({ setContextState }) => {
           <PagingState pageSize={pageSize ?? 50} {...pagingProps} />
           <CustomPaging totalCount={total ?? rows.length} />
           <SelectionState selection={selection} onSelectionChange={setSelection} />
-          <VirtualTable cellComponent={TableCell} />
+          <VirtualTable cellComponent={TableCell} messages={{ noData: t('No data', '没有数据') }} />
           <TableColumnResizing columnWidths={columnWidths} onColumnWidthsChange={updateWidths} />
           <TableHeaderRow showSortingControls sortLabelComponent={SortLabel} />
           <TableSelection
@@ -251,9 +267,9 @@ const Table = ({ setContextState }) => {
             cellComponent={TableFilterRowCell}
             showFilterSelector
             iconComponent={FilterIcon}
-            messages={{ regex: 'RegEx' } as any}
+            messages={(isChinese() ? { regex: '正则表达式', contains: '包含', equal: '等于', notEqual: '不等于', startsWith: '开头为', endsWith: '结尾为', greaterThan: '大于', greaterThanOrEqual: '大于或等于', lessThan: '小于', lessThanOrEqual: '小于或等于' } : { regex: 'RegEx' }) as any}
           />
-          {<PagingPanel containerComponent={PagingPanelContainer(showPagination)} />}
+          {<PagingPanel containerComponent={PagingPanelContainer(showPagination)} messages={{ info: t('{from} to {to} of {count}', '第 {from}–{to} 条，共 {count} 条'), rowsPerPage: t('Rows per page:', '每页行数：') }} />}
         </Grid>}
       </Paper>
     </MenuProvider>

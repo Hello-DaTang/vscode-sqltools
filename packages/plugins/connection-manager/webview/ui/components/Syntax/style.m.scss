@@ -11,7 +11,7 @@
 }
 
 .syntax {
-  font-family: var(--vscode-editor-font-family, var(--font-family));
+  font-family: var(--vscode-editor-font-family, monospace);
   background: var(--vscode-editor-background, #eaeaea);
   border-radius: var(--sqltools-radius);
   padding: 4px;
@@ -19,7 +19,7 @@
   * {
     line-height: 1.2;
     white-space: pre-wrap;
-    font-family: monospace;
+    font-family: inherit;
   }
 
   pre {

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/i18n';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { createLogger } from '@sqltools/log/src';
 import { UIAction } from '../actions';
@@ -54,13 +55,13 @@ const reducer: React.Reducer<SettingsScreenState, SettingsReducerAction> = (
     case UIAction.RESPONSE_TEST_CONNECTION_SUCCESS:
       return mutate({
         loading: false,
-        externalMessage: 'Successfully connected!',
+        externalMessage: t('Successfully connected!', '连接成功！'),
         externalMessageType: 'success',
       });
     case UIAction.RESPONSE_TEST_CONNECTION_WARNING:
       return mutate({
         loading: false,
-        externalMessage: payload.externalMessage || payload.message || 'Connection problem.',
+        externalMessage: payload.externalMessage || payload.message || t('Connection problem.', '连接存在问题。'),
         externalMessageType: 'warning',
       });
     case UIAction.RESPONSE_INSTALLED_DRIVERS:
@@ -85,7 +86,7 @@ const reducer: React.Reducer<SettingsScreenState, SettingsReducerAction> = (
         externalMessageType: 'error',
         ...payload,
         externalMessage:
-          payload.externalMessage || payload.message || 'Connection failed.',
+          payload.externalMessage || payload.message || t('Connection failed.', '连接失败。'),
       });
     case UIAction.SET_STATE:
       return mutate({ ...payload });

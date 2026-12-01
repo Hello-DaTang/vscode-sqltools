@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { clipboardInsert } from '../../lib/utils';
 import styles from './style.m.scss';
@@ -19,13 +20,13 @@ const Syntax = ({
   allowCopy,
 }: SyntaxProps) => {
   const [id] = useState(`syntax-${(Math.random() * 1000).toFixed(0)}`);
-  const [copyMsg, setMessage] = useState('Copy');
+  const [copyMsg, setMessage] = useState(t('Copy', '复制'));
 
   useEffect(() => {
     let mounted = true;
     setTimeout(() => {
       if (mounted) {
-        setMessage('Copy');
+        setMessage(t('Copy', '复制'));
       }
     }, 1000);
     return () => {
@@ -40,7 +41,7 @@ const Syntax = ({
 
   const copyCode = useCallback(() => {
     clipboardInsert(JSON.stringify(code, null, 2));
-    setMessage('Copied!');
+    setMessage(t('Copied!', '已复制！'));
   }, [setMessage, code]);
 
   return (

@@ -1,3 +1,4 @@
+import { t } from '../../lib/i18n';
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { WidgetProps } from '@rjsf/core';
 import styles from "./style.m.scss";
@@ -32,7 +33,7 @@ const FileInput = ({ value: initialValue = '', id, readonly, disabled, options, 
           onChange={(e) => updateFieldValue(e.target.files && e.target.files.length > 0 ? e.target.files[0]['path'] : undefined)}
           accept={options.accept as any}
         />
-        Select File
+        {t('Select File', '选择文件')}
       </button>
     </span>
   );
