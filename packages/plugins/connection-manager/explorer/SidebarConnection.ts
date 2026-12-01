@@ -1,7 +1,7 @@
 import { EXT_NAMESPACE } from '@sqltools/util/constants';
 import { IConnection, MConnectionExplorer, ContextValue, IIcons } from '@sqltools/types';
 import { getConnectionDescription, getConnectionId } from '@sqltools/util/connection';
-import { TreeItemCollapsibleState, Uri, ThemeIcon, commands } from 'vscode';
+import { TreeItemCollapsibleState, Uri, ThemeIcon, commands, env } from 'vscode';
 import SidebarAbstractItem from './SidebarAbstractItem';
 import SidebarItem from "./SidebarItem";
 import get from 'lodash/get';
@@ -53,7 +53,7 @@ export default class SidebarConnection extends SidebarAbstractItem<SidebarItem> 
 
   private getTooltip() {
     if (this.isActive)
-      return `Active Connection - Queries will run for this connection`;
+      return env.language.toLowerCase().startsWith('zh') ? '活动连接 - 查询将在此连接上执行' : 'Active Connection - Queries will run for this connection';
     return undefined;
   }
 
@@ -71,7 +71,7 @@ export default class SidebarConnection extends SidebarAbstractItem<SidebarItem> 
   private getCommand() {
     if (!this.isActive) {
       return {
-        title: 'Connect',
+        title: env.language.toLowerCase().startsWith('zh') ? '连接' : 'Connect',
         command: `${EXT_NAMESPACE}.selectConnection`,
         arguments: [this],
       };

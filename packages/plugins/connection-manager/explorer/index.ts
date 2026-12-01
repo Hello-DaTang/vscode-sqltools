@@ -4,13 +4,14 @@ import { getConnectionId } from '@sqltools/util/connection';
 import { SidebarTreeItem } from '@sqltools/plugins/connection-manager/explorer/tree-items';
 import SidebarItem from "@sqltools/plugins/connection-manager/explorer/SidebarItem";
 import SidebarConnection from "@sqltools/plugins/connection-manager/explorer/SidebarConnection";
-import { EventEmitter, TreeDataProvider, TreeDragAndDropController, TreeItem, TreeView, window, TreeItemCollapsibleState, commands, ThemeIcon, CancellationToken, DataTransfer, DataTransferItem } from 'vscode';
+import { EventEmitter, TreeDataProvider, TreeDragAndDropController, TreeItem, TreeView, window, TreeItemCollapsibleState, commands, ThemeIcon, CancellationToken, DataTransfer, DataTransferItem, env } from 'vscode';
 import sortBy from 'lodash/sortBy';
 import { createLogger } from '@sqltools/log/src';
 import Context from '@sqltools/vscode/context';
 import Config from '@sqltools/util/config-manager';
 import { resolveConnection } from '../extension-util';
 
+const zh = env.language.toLowerCase().startsWith('zh');
 const log = createLogger('conn-man:explorer');
 
 class ConnectionGroup extends TreeItem {
@@ -21,11 +22,11 @@ class ConnectionGroup extends TreeItem {
   }
 }
 
-const connectedTreeItem: ConnectionGroup = new ConnectionGroup('Connected', TreeItemCollapsibleState.Expanded);
+const connectedTreeItem: ConnectionGroup = new ConnectionGroup(zh ? '已连接' : 'Connected', TreeItemCollapsibleState.Expanded);
 connectedTreeItem.id = 'CONNECTED'
 connectedTreeItem.iconPath = new ThemeIcon('folder-active');
 
-const notConnectedTreeItem: ConnectionGroup = new ConnectionGroup('Not Connected', TreeItemCollapsibleState.Expanded);
+const notConnectedTreeItem: ConnectionGroup = new ConnectionGroup(zh ? '未连接' : 'Not Connected', TreeItemCollapsibleState.Expanded);
 notConnectedTreeItem.id = 'DISCONNECTED';
 notConnectedTreeItem.iconPath = ThemeIcon.Folder;
 
@@ -210,8 +211,8 @@ export class ConnectionExplorer implements TreeDataProvider<SidebarTreeItem>, Tr
     connectedTreeItem.items = sortBy(connectedTreeItem.items, ['isGroup', 'label']);
     notConnectedTreeItem.items = sortBy(notConnectedTreeItem.items, ['isGroup', 'label']);
 
-    notConnectedTreeItem.description = `${notConnectedTreeCount} connections`;
-    connectedTreeItem.description = `${connectedTreeCount} connections`;
+    notConnectedTreeItem.description = zh ? `${notConnectedTreeCount} 个连接` : `${notConnectedTreeCount} connections`;
+    connectedTreeItem.description = zh ? `${connectedTreeCount} 个连接` : `${connectedTreeCount} connections`;
 
     return [connectedTreeItem, notConnectedTreeItem].filter(a => a.items.length > 0);
   }
