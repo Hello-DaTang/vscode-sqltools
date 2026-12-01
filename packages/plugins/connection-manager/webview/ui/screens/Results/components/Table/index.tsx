@@ -269,7 +269,7 @@ const Table = ({ setContextState }) => {
             iconComponent={FilterIcon}
             messages={(isChinese() ? { regex: '正则表达式', contains: '包含', equal: '等于', notEqual: '不等于', startsWith: '开头为', endsWith: '结尾为', greaterThan: '大于', greaterThanOrEqual: '大于或等于', lessThan: '小于', lessThanOrEqual: '小于或等于' } : { regex: 'RegEx' }) as any}
           />
-          {<PagingPanel containerComponent={PagingPanelContainer(showPagination)} messages={{ info: t('{from} to {to} of {count}', '第 {from}–{to} 条，共 {count} 条'), rowsPerPage: t('Rows per page:', '每页行数：') }} />}
+          {<PagingPanel containerComponent={PagingPanelContainer(showPagination)} messages={{ info: ({ from, to, count }) => t(`${from} to ${to} of ${count}`, `第 ${from}–${to} 条，共 ${count} 条`), rowsPerPage: t('Rows per page:', '每页行数：') }} />}
         </Grid>}
       </Paper>
     </MenuProvider>
