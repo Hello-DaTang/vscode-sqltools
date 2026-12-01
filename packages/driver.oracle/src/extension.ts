@@ -99,7 +99,7 @@ export async function activate(extContext: ExtensionContext): Promise<IDriverExt
         extension.resourcesMap().set(`driver/${value}/extension-id`, extensionId);
         extension
           .resourcesMap()
-          .set(`driver/${value}/connection-schema`, extContext.asAbsolutePath('connection.schema.json'));
+          .set(`driver/${value}/connection-schema`, extContext.asAbsolutePath(vscode.env.language.toLowerCase().startsWith('zh') ? 'connection.schema.zh-cn.json' : 'connection.schema.json'));
         extension.resourcesMap().set(`driver/${value}/ui-schema`, extContext.asAbsolutePath('ui.schema.json'));
       });
       await extension.client.sendRequest('ls/RegisterPlugin', { path: extContext.asAbsolutePath('out/ls/plugin.js') });
@@ -114,7 +114,15 @@ export async function activate(extContext: ExtensionContext): Promise<IDriverExt
        * so you can do any transformations before saving it to disk.active
        */
       const propsToRemove = ['connectionMethod', 'id', 'usePassword'];
-      if (connInfo.connectionMethod === 'Server and Port') propsToRemove.push('connectString');
+      if (connInfo.connectionMethod === 'Server and Port' || connInfo.connectionMethod === 'SID') {
+        propsToRemove.push('connectString');
+        connInfo.oracleOptions = {
+          ...(connInfo.oracleOptions || {}),
+          connectType: connInfo.connectionMethod === 'SID' ? 'sid' : 'serviceName',
+        };
+      } else if (connInfo.connectionMethod === 'Connection String') {
+        propsToRemove.push('server', 'port', 'database');
+      }
       if (connInfo.usePassword) {
         if (connInfo.usePassword.toString().toLowerCase().includes('ask')) {
           propsToRemove.push('password');
@@ -136,7 +144,7 @@ export async function activate(extContext: ExtensionContext): Promise<IDriverExt
        */
       const formData: typeof connInfo = {
         ...connInfo,
-        connectionMethod: 'Server and Port',
+        connectionMethod: connInfo.oracleOptions?.connectType === 'sid' ? 'SID' : 'Server and Port',
       };
       if (connInfo.connectString) {
         formData.connectionMethod = 'Connection String';

@@ -10,7 +10,7 @@ From the repository root, run `yarn install`, then `yarn workspace sqltools-driv
 
 - SYS-qualified internal dictionary queries; schema browsing via SYS.ALL_USERS and owner-aware table, view and column queries.
 - Schema-qualified record previews; user SQL is not rewritten for this change.
-- SID or service-name connection settings, plus custom connect descriptors.
+- First-class Service Name, SID and Connection String options; existing saved SID settings remain compatible. The connection wizard follows the VS Code Chinese display language.
 - Load runtime dependencies lazily; reuse a single Oracle session until disconnect to preserve transactions.
 - No database-side DDL, grants, or changes to CURRENT_SCHEMA.
 
