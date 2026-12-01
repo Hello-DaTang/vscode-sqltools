@@ -1,61 +1,183 @@
-# https://code.visualstudio.com/api/working-with-extensions/continuous-integration
-
-name: ReleaseAssets
+name: Release selected extension
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - 'core/v*'
+      - 'driver.oracle/v*'
+      - 'driver.mysql/v*'
+      - 'driver.pg/v*'
+      - 'driver.mssql/v*'
+      - 'driver.sqlite/v*'
+  workflow_dispatch:
+    inputs:
+      component:
+        description: Extension to build and release
+        type: choice
+        required: true
+        options:
+          - core
+          - driver.oracle
+          - driver.mysql
+          - driver.pg
+          - driver.mssql
+          - driver.sqlite
+      version:
+        description: 'VSIX version (e.g. 0.1.18)'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name == 'push' && github.ref_name || format('{0}/v{1}', inputs.component, inputs.version) }}
+  cancel-in-progress: false
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [20.x]
-
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      component: ${{ steps.target.outputs.component }}
+      version: ${{ steps.target.outputs.version }}
+      asset: ${{ steps.asset.outputs.asset }}
     steps:
-    - uses: actions/checkout@v1
-      with:
-        ref: ${{ github.ref }}
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-    - env:
-        CXX: "g++-4.9"
-        CC: "gcc-4.9"
-        DISPLAY: ":99.0"
-      run: |
-        /usr/bin/Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
-        yarn
-        yarn global add @vscode/vsce
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve component and version
+        id: target
+        shell: bash
+        env:
+          INPUT_COMPONENT: ${{ inputs.component }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="$INPUT_COMPONENT/v$INPUT_VERSION"
+          fi
+          if [[ ! "$tag" =~ ^(core|driver\.(oracle|mysql|pg|mssql|sqlite))/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected core/vX.Y.Z or driver.NAME/vX.Y.Z" >&2
+            exit 1
+          fi
+          component="${tag%/v*}"
+          version="${tag##*/v}"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]] && git show-ref --verify --quiet "refs/tags/$tag"; then
+            echo "Tag $tag already exists. Use its original run or choose a new version." >&2
+            exit 1
+          fi
+          if [[ "$component" == "core" ]]; then
+            package_dir="packages/extension"
+          else
+            package_dir="packages/$component"
+          fi
+          test -f "$package_dir/package.json"
+          {
+            echo "tag=$tag"
+            echo "component=$component"
+            echo "version=$version"
+            echo "package_dir=$package_dir"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: yarn
+      - name: Set VSIX version from release tag
+        env:
+          PACKAGE_DIR: ${{ steps.target.outputs.package_dir }}
+          VERSION: ${{ steps.target.outputs.version }}
+        run: |
+          node -e 'const fs = require("fs"); const p = process.env.PACKAGE_DIR + "/package.json"; const j = JSON.parse(fs.readFileSync(p)); j.version = process.env.VERSION; fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");'
+      - name: Install workspace dependencies
+        run: yarn install --frozen-lockfile
+      - name: Build selected extension
+        env:
+          COMPONENT: ${{ steps.target.outputs.component }}
+          PACKAGE_DIR: ${{ steps.target.outputs.package_dir }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$COMPONENT" == "core" ]]; then
+            yarn pack:release
+          else
+            yarn --cwd "$PACKAGE_DIR" run package
+          fi
+      - name: Collect and verify VSIX
+        id: asset
+        env:
+          COMPONENT: ${{ steps.target.outputs.component }}
+          PACKAGE_DIR: ${{ steps.target.outputs.package_dir }}
+          VERSION: ${{ steps.target.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          if [[ "$COMPONENT" == "core" ]]; then
+            files=( ./*.vsix )
+          else
+            files=( "$PACKAGE_DIR"/*.vsix )
+          fi
+          if [[ "${#files[@]}" -ne 1 ]]; then
+            echo "Expected exactly one VSIX, found ${#files[@]}" >&2
+            exit 1
+          fi
+          python3 - "${files[0]}" "$PACKAGE_DIR/package.json" <<'PY'
+          import json, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              manifest = json.loads(archive.read("extension/package.json"))
+          with open(sys.argv[2]) as source:
+              expected = json.load(source)
+          for key in ("name", "publisher", "version"):
+              if manifest.get(key) != expected.get(key):
+                  raise SystemExit(f"VSIX {key} does not match the selected manifest")
+          PY
+          mkdir -p release
+          asset="$COMPONENT-v$VERSION.vsix"
+          cp "${files[0]}" "release/$asset"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: selected-vsix
+          path: release/*.vsix
+          if-no-files-found: error
 
-    - name: create package
-      env:
-        HUSKY_SKIP_INSTALL: "true"
-        CXX: "g++-4.9"
-        CC: "gcc-4.9"
-        DISPLAY: ":99.0"
-      run: |
-        yarn run pack:all
-
-    - name: Upload to Release
-      uses: OmgImAlexis/upload-to-release@12da88e9f14252a5232be13ee9aadda64637c271
-      with:
-        args: "*.vsix"
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-    - name: Upload to VSCode Marketplace and Open-VSX
-      env:
-        OVSX_TOKEN: ${{ secrets.OVSX_TOKEN }}
-        VSCE_PAT: ${{ secrets.VSCE_PAT }}
-      run: |
-        for FILE in *.vsix; do
-          echo "Publishing $FILE"
-          npx vsce publish --skip-duplicate --packagePath $FILE
-          npx ovsx publish --skip-duplicate $FILE -p $OVSX_TOKEN
-          echo "Published $FILE"
-        done
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: selected-vsix
+          path: release
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          COMPONENT: ${{ needs.build.outputs.component }}
+          VERSION: ${{ needs.build.outputs.version }}
+          ASSET: ${{ needs.build.outputs.asset }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; refusing to overwrite it." >&2
+            exit 1
+          fi
+          args=( --title "$COMPONENT v$VERSION" --notes "Independent VSIX release for $COMPONENT. Source commit: $GITHUB_SHA." --latest=false )
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            args+=( --verify-tag )
+          else
+            # Reject a tag created since the build started.
+            if gh api "repos/$GH_REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+              echo "Tag $TAG already exists; refusing to publish against a different commit." >&2
+              exit 1
+            fi
+            args+=( --target "$GITHUB_SHA" )
+          fi
+          gh release create "$TAG" "release/$ASSET" "${args[@]}"
