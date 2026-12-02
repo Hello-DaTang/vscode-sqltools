@@ -322,6 +322,8 @@ export interface IConnectionDriver {
    */
   query(query: string, opt?: IQueryOptions): Promise<NSDatabase.IResult[]>;
   testConnection?(): Promise<void>;
+  /** Optional driver-specific editing of a table preview cell. */
+  updateTableCell?(table: NSDatabase.ITable, row: Record<string, any>, column: string, value: string | null): Promise<void>;
   /**
    * Get a list of interface elements, i.e. folders, tables, colums, etc.
    */
@@ -514,6 +516,7 @@ export namespace NSDatabase {
     page?: number;
     total?: number;
     pageSize?: number;
+    editableColumns?: string[];
     section?: 'columns' | 'ddl' | 'indexes' | 'keys' | 'constraints';
     queryType?: 'showRecords' | 'describeTable';
     queryParams?: { [k: string]: any };

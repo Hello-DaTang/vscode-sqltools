@@ -248,13 +248,99 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
   /** if you need a different way to test your connection, you can set it here.
    * Otherwise by default we open and close the connection only
    */
+  // Metadata and identifiers are resolved by the driver, never by the result grid.
+  private async editMetadata(table: NSDatabase.ITable) {
+    if (!table.schema || String(table.type) !== ContextValue.TABLE) return [];
+    const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
+    return this.queryResults<{ name: string; type: string; identity: string; pk: string | null }>(`
+      SELECT c.column_name AS "name", c.data_type AS "type", c.identity_column AS "identity", p.position AS "pk"
+        FROM SYS.ALL_TAB_COLS c
+        LEFT JOIN (
+          SELECT cc.owner, cc.table_name, cc.column_name, cc.position
+          FROM SYS.ALL_CONSTRAINTS k JOIN SYS.ALL_CONS_COLUMNS cc
+            ON cc.owner=k.owner AND cc.constraint_name=k.constraint_name
+          WHERE k.constraint_type='P' AND k.status='ENABLED' AND k.validated='VALIDATED'
+        ) p ON p.owner=c.owner AND p.table_name=c.table_name AND p.column_name=c.column_name
+       WHERE c.owner=${literal(table.schema)} AND c.table_name=${literal(table.label)}
+         AND c.hidden_column='NO' AND c.virtual_column='NO'`);
+  }
+
+  private editableType(type: string) {
+    return ['VARCHAR2', 'NVARCHAR2', 'CHAR', 'NCHAR', 'NUMBER'].includes(type);
+  }
+
+  private editBind(value: any, type: string): string | number | null {
+    if (value === null || value === '') return null;
+    if (type === 'NUMBER') {
+      const text = String(value);
+      if (!/^[+-]?\\d+$/.test(text) || !Number.isSafeInteger(Number(text))) throw new Error('Only safely representable integer NUMBER values are supported by cell editing.');
+      return Number(text);
+    }
+    if (typeof value !== 'string') throw new Error('Only text and integer values can be edited.');
+    return value;
+  }
+
+  public async showRecords(table: NSDatabase.ITable, opt: IQueryOptions & { limit: number; page?: number }) {
+    const results = await super.showRecords(table, opt);
+    const result = results[0];
+    if (result && !result.error && result.queryType === 'showRecords') {
+      try {
+        const columns = await this.editMetadata(table);
+        const keys = columns.filter(c => c.pk != null);
+        // The inherited Oracle preview adds a synthetic NO column. Never use it as an identifier.
+        if (keys.length && keys.every(c => c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name))) {
+          result.editableColumns = columns.filter(c => c.pk == null && c.identity !== 'YES' && c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name)).map(c => c.name);
+        }
+      } catch (error) {
+        this.log.warn('Table is read-only: editing metadata unavailable: %O', error);
+      }
+    }
+    return results;
+  }
+
+  public async updateTableCell(table: NSDatabase.ITable, row: Record<string, any>, column: string, value: string | null) {
+    const columns = await this.editMetadata(table);
+    const keys = columns.filter(c => c.pk != null);
+    const target = columns.find(c => c.name === column);
+    if (!keys.length || keys.some(c => c.name === 'NO' || !this.editableType(c.type)) || !target || target.pk != null || target.identity === 'YES' || column === 'NO' || !this.editableType(target.type)) {
+      throw new Error('This table or column cannot be edited safely.');
+    }
+    const quote = (name: string) => '"' + name.replace(/"/g, '""') + '"';
+    const binds: Record<string, string | number | null> = { newValue: this.editBind(value, target.type), oldValue: this.editBind(row[column], target.type) };
+    const predicates = keys.map((key, index) => {
+      const bound = this.editBind(row[key.name], key.type);
+      if (bound === null) throw new Error('Primary key value is unavailable.');
+      binds['pk' + index] = bound;
+      return quote(key.name) + ' = :pk' + index;
+    });
+    predicates.push('(' + quote(column) + ' = :oldValue OR (' + quote(column) + ' IS NULL AND :oldValue IS NULL))');
+    const sql = 'UPDATE ' + quote(table.schema) + '.' + quote(table.label) + ' SET ' + quote(column) + ' = :newValue WHERE ' + predicates.join(' AND ');
+    // Use a dedicated session so committing a grid edit cannot commit a user's pending SQL transaction.
+    const lib = this.lib;
+    const connection = await lib.getConnection({
+      user: this.credentials.username, password: this.credentials.password,
+      connectString: buildConnectionString(this.credentials),
+      ...(this.privilege !== 'Normal' ? { privilege: lib[this.privilege] } : {}),
+    });
+    try {
+      const result = await connection.execute(sql, binds, { autoCommit: false });
+      if (result.rowsAffected !== 1) throw new Error('The row changed or is no longer unique. No changes were committed.');
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      await connection.close();
+    }
+  }
+
   // Each section is an independent result so a restricted DDL/metadata view does not hide the other sections.
   public async describeTable(table: NSDatabase.ITable, opt: IQueryOptions) {
     const owner = table.schema;
     const name = table.label;
     const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
     const filter = (alias: string) => `${alias}.owner = ${literal(owner)} AND ${alias}.table_name = ${literal(name)}`;
-    const objectType = table.isView || String(table.type) === ContextValue.VIEW ? 'VIEW' : 'TABLE';
+    const objectType = String(table.type) === ContextValue.VIEW ? 'VIEW' : 'TABLE';
     const sections: { section: NSDatabase.IResult['section']; sql: string }[] = [
       { section: 'columns', sql: `SELECT c.column_id AS "Position", c.column_name AS "Column", c.data_type AS "Type", c.data_length AS "Length", c.data_precision AS "Precision", c.data_scale AS "Scale", c.nullable AS "Nullable", c.data_default AS "Default", m.comments AS "Comment" FROM SYS.ALL_TAB_COLUMNS c LEFT JOIN SYS.ALL_COL_COMMENTS m ON m.owner=c.owner AND m.table_name=c.table_name AND m.column_name=c.column_name WHERE ${filter('c')} ORDER BY c.column_id` },
       { section: 'ddl', sql: `SELECT SYS.DBMS_METADATA.GET_DDL('${objectType}', ${literal(name)}, ${literal(owner)}) AS "DDL" FROM SYS.DUAL` },

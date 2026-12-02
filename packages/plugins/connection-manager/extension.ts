@@ -19,7 +19,7 @@ import { promises as fs } from 'fs';
 import { file } from 'tempy';
 import { CancellationTokenSource, commands, ConfigurationTarget, env as vscodeEnv, Progress, ProgressLocation, QuickPickItem, TextDocument, TextEditor, ThemeIcon, Uri, window, workspace } from 'vscode';
 import CodeLensPlugin from '../codelens/extension';
-import { ConnectRequest, DisconnectRequest, ForceListRefresh, GetChildrenForTreeItemRequest, GetConnectionPasswordRequest, GetConnectionsRequest, GetInsertQueryRequest, GetDefinitionQueryForItemRequest, ProgressNotificationComplete, ProgressNotificationCompleteParams, ProgressNotificationStart, ProgressNotificationStartParams, ReleaseResultsRequest, RunCommandRequest, GetResultsRequest, SearchConnectionItemsRequest, TestConnectionRequest } from './contracts';
+import { ConnectRequest, DisconnectRequest, ForceListRefresh, GetChildrenForTreeItemRequest, GetConnectionPasswordRequest, GetConnectionsRequest, GetInsertQueryRequest, GetDefinitionQueryForItemRequest, ProgressNotificationComplete, ProgressNotificationCompleteParams, ProgressNotificationStart, ProgressNotificationStartParams, ReleaseResultsRequest, RunCommandRequest, GetResultsRequest, SearchConnectionItemsRequest, TestConnectionRequest, EditCellRequest } from './contracts';
 import DependencyManager from './dependency-manager/extension';
 import { getExtension, resolveConnection } from './extension-util';
 import statusBar from './status-bar';
@@ -94,12 +94,43 @@ export class ConnectionManagerPlugin implements IExtensionPlugin {
     }
   }
 
+  private ext_editTableCell = async (cell: { connId: string; requestId: string; resultId: string; rowIndex: number; column: string; value: string | null; tableName: string }) => {
+    const tr = (en: string, zh: string) => vscodeEnv.language.toLowerCase().startsWith('zh') ? zh : en;
+    const mode = await window.showQuickPick([
+      { label: tr('Enter value', '输入新值'), value: 'value' },
+      { label: tr('Set NULL', '设为 NULL'), value: 'null' },
+    ], { placeHolder: cell.tableName + '.' + cell.column });
+    if (!mode) return;
+    const value = mode.value === 'null' ? null : await window.showInputBox({
+      prompt: tr('New value (Oracle treats an empty string as NULL)', '输入新值（Oracle 将空字符串视为 NULL）'),
+      value: cell.value == null ? '' : String(cell.value),
+    });
+    if (value === undefined) return;
+    const confirm = tr('Save and commit', '保存并提交');
+    const choice = await window.showWarningMessage(
+      tr('Update and commit this cell in ', '更新并提交此单元格：') + cell.tableName + '.' + cell.column,
+      { modal: true, detail: tr('Only the row identified by its primary key will be updated.', '仅更新由主键定位的一行。此操作会提交到数据库。') },
+      confirm
+    );
+    if (choice !== confirm) return;
+    try {
+      const payload = await this.client.sendRequest(EditCellRequest, {
+        connId: cell.connId, requestId: cell.requestId, resultId: cell.resultId,
+        rowIndex: cell.rowIndex, column: cell.column, value,
+      });
+      this.updateViewResults(this.resultsWebview.get(cell.requestId), payload);
+    } catch (error) {
+      this.errorHandler('Error editing table cell', error);
+    }
+  }
+
   private ext_showRecords = async (node?: SidebarItem<NSDatabase.ITable> | NSDatabase.ITable, opt: IQueryOptions & { page?: number, pageSize?: number } = {}) => {
     try {
       const table = await this._getTable(node);
-      const conn = await this.explorer.getActive()
-      const view = await this._openResultsWebview(conn && conn.id, opt.requestId);
-      const payload = await this._runConnectionCommandWithArgs('showRecords', table, { ...opt, requestId: view.requestId });
+      const conn = opt.connId ? (await this.ext_getConnections({ connectedOnly: true, connId: opt.connId })).find(c => getConnectionId(c) === opt.connId) : await this.explorer.getActive();
+      if (!conn) throw new Error('The original connection is no longer active.');
+      const view = await this._openResultsWebview(getConnectionId(conn), opt.requestId);
+      const payload = await this.client.sendRequest(RunCommandRequest, { conn, command: 'showRecords', args: [table, { ...opt, requestId: view.requestId }] });
       this.updateViewResults(view, payload);
     } catch (e) {
       this.errorHandler('Error while showing table records', e);
@@ -801,6 +832,7 @@ export class ConnectionManagerPlugin implements IExtensionPlugin {
       .registerCommand(`selectConnection`, this.ext_selectConnection)
       .registerCommand(`showOutputChannel`, this.ext_showOutputChannel)
       .registerCommand(`showRecords`, this.ext_showRecords)
+      .registerCommand(`editTableCell`, this.ext_editTableCell)
       .registerCommand(`attachFileToConnection`, this.ext_attachFileToConnection)
       .registerCommand(`testConnection`, this.ext_testConnection)
       .registerCommand(`getConnections`, this.ext_getConnections)

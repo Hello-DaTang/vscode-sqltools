@@ -68,6 +68,11 @@ export default class Connection {
     });
   }
 
+  public async updateTableCell(table: NSDatabase.ITable, row: Record<string, any>, column: string, value: string | null) {
+    if (!this.conn.updateTableCell) throw new Error('This driver does not support cell editing.');
+    return this.conn.updateTableCell(table, row, column, value);
+  }
+
   public async describeTable(table: NSDatabase.ITable, opt: { requestId: InternalID }) {
     const info = await this.conn.describeTable(table, opt).catch(this.decorateException);
 

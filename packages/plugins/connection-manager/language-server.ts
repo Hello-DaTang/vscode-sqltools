@@ -3,7 +3,7 @@ import ConfigRO from '@sqltools/util/config-manager';
 import { IConnection, NSDatabase, ILanguageServerPlugin, ILanguageServer, RequestHandler } from '@sqltools/types';
 import { getConnectionId, migrateConnectionSetting } from '@sqltools/util/connection';
 import csvStringify from 'csv-stringify/lib/sync';
-import { ConnectRequest, DisconnectRequest, SearchConnectionItemsRequest, GetConnectionPasswordRequest, GetConnectionsRequest, RunCommandRequest, GetResultsRequest, ProgressNotificationStart, ProgressNotificationComplete, TestConnectionRequest, GetChildrenForTreeItemRequest, ForceListRefresh, GetInsertQueryRequest, GetDefinitionQueryForItemRequest, ReleaseResultsRequest } from './contracts';
+import { ConnectRequest, DisconnectRequest, SearchConnectionItemsRequest, GetConnectionPasswordRequest, GetConnectionsRequest, RunCommandRequest, GetResultsRequest, ProgressNotificationStart, ProgressNotificationComplete, TestConnectionRequest, GetChildrenForTreeItemRequest, ForceListRefresh, GetInsertQueryRequest, GetDefinitionQueryForItemRequest, ReleaseResultsRequest, EditCellRequest } from './contracts';
 import Handlers from './cache/handlers';
 import decorateLSException from '@sqltools/util/decorators/ls-decorate-exception';
 import { createLogger } from '@sqltools/log/src';
@@ -46,6 +46,22 @@ export default class ConnectionManagerPlugin implements ILanguageServerPlugin {
       this.server.notifyError('Execute query error', e);
       throw e;
     }
+  };
+
+  private editCellHandler: RequestHandler<typeof EditCellRequest> = async (req) => {
+    const result = getRetainedResults(req.connId, req.requestId, req.resultId);
+    const row = result?.results[req.rowIndex];
+    if (!result || result.queryType !== 'showRecords' || !row || !result.editableColumns?.includes(req.column) || !Number.isInteger(req.rowIndex)) {
+      throw new Error('The cell is not editable or the result has changed. Refresh the table.');
+    }
+    const active = await connectionStateCache.get(ACTIVE_CONNECTIONS_KEY, {});
+    const conn: Connection = active[req.connId];
+    if (!conn) throw new Error('The original connection is no longer active.');
+    const table = result.queryParams as NSDatabase.ITable;
+    await conn.updateTableCell(table, row, req.column, req.value);
+    const refreshed = await conn.showRecords(table, { requestId: req.requestId, page: result.page || 0, pageSize: result.pageSize });
+    await Handlers.QuerySuccess(refreshed);
+    return refreshed;
   };
 
   private releaseResultsHandler: RequestHandler<typeof ReleaseResultsRequest> = async ({ connId, requestId }) => {
@@ -258,6 +274,7 @@ export default class ConnectionManagerPlugin implements ILanguageServerPlugin {
     this.server = this.server || server;
 
     this.server.onRequest(RunCommandRequest, this.runCommandHandler);
+    this.server.onRequest(EditCellRequest, this.editCellHandler);
     this.server.onRequest(ReleaseResultsRequest, this.releaseResultsHandler);
     this.server.onRequest(GetResultsRequest, this.getResultsHandler);
     this.server.onRequest(SearchConnectionItemsRequest, this.searchItemsHandler);

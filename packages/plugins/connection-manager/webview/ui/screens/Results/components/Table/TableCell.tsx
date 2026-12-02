@@ -7,7 +7,7 @@ import style from './style.m.scss';
 const boolOrNull = (v: any) => v === true || v === false || v === null;
 export const isObjOrArray = (v: any) => v !== null && typeof v === 'object';
 const TableCell = (props: MTable.DataCellProps & { className?: string }) => {
-  const { selected, select } = useContext(CellSelection);
+  const { selected, select, canEdit, editCell } = useContext(CellSelection);
   const cell = { rowId: props.tableRow.rowId, column: props.column.name };
   const active = selected?.rowId === cell.rowId && selected?.column === cell.column;
   const displayAsCode = isObjOrArray(props.value);
@@ -27,7 +27,9 @@ const TableCell = (props: MTable.DataCellProps & { className?: string }) => {
       tabIndex={0}
       onFocus={() => select(cell)}
       onClick={event => { event.currentTarget.focus(); select(cell); }}
+      onDoubleClick={() => { if (canEdit(cell.column)) editCell(cell.rowId, cell.column); }}
       onKeyDown={event => {
+        if (event.key === 'F2' && canEdit(cell.column)) { event.preventDefault(); editCell(cell.rowId, cell.column); }
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') {
           event.preventDefault();
           clipboardInsert(props.value);

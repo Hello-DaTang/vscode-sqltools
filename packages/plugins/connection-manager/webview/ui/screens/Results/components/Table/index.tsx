@@ -43,6 +43,7 @@ import useContextAction from '../../hooks/useContextAction';
 
 // Menu action IDs remain in English; only displayed labels are localized.
 const menuLabels: Record<string, string> = {
+  [MenuActions.EditCellOption]: '编辑单元格',
   [MenuActions.FilterByValueOption]: '按 {contextAction} 筛选',
   [MenuActions.ReRunQueryOption]: '重新执行此查询',
   [MenuActions.ClearSelection]: '清除选择',
@@ -65,6 +66,17 @@ const Table = ({ setContextState }) => {
 
   useEffect(() => { select(null); }, [result?.resultId]);
 
+  const canEdit = (column: string) => !!result?.editableColumns?.includes(column);
+  const editCell = (rowId: string | number, column: string) => {
+    const rowIndex = Number(rowId);
+    if (!canEdit(column) || !rows[rowIndex] || !result) return;
+    sendMessage(UIAction.CALL, { command: `${process.env.EXT_NAMESPACE}.editTableCell`, args: [{
+      connId: result.connId, requestId: result.requestId, resultId: result.resultId,
+      rowIndex, column, value: rows[rowIndex][column],
+      tableName: [result.queryParams?.schema, result.queryParams?.label].filter(Boolean).join('.'),
+    }] });
+  };
+
   const columnExtensions = useMemo(() => cols.map(columnName => ({ columnName, predicate: filterPredicate })), [cols]);
 
   const showPagination = useMemo(() => Math.max(total ?? 0, rows.length) > pageSize, [total, rows]);
@@ -78,7 +90,7 @@ const Table = ({ setContextState }) => {
     setContextState({ loading: true });
     sendMessage(UIAction.CALL, {
       command: `${process.env.EXT_NAMESPACE}.${queryType}`,
-      args: [queryParams, { page, pageSize: pageSize ?? 50, requestId }],
+      args: [queryParams, { page, pageSize: pageSize ?? 50, requestId, connId: result?.connId }],
     });
   };
 
@@ -120,6 +132,8 @@ const Table = ({ setContextState }) => {
     const selectedRows = rows[rowindex];
     const cellValue = (rows[rowindex] ?? {})[colname];
     switch (choice) {
+      case MenuActions.EditCellOption:
+        return editCell(rowindex, colname);
       case MenuActions.FilterByValueOption:
         const newFilters = [...filters];
         const filterIndex = newFilters.findIndex(filter => filter.columnName === colname);
@@ -149,7 +163,7 @@ const Table = ({ setContextState }) => {
       case MenuActions.SaveJSONOption:
         return menuActions[choice](choice);
     }
-  }, [selected, JSON.stringify(filters), rows, rows.length]);
+  }, [selected, JSON.stringify(filters), rows, rows.length, result?.resultId]);
 
   const getMenuOptions = useCallback(({ colname, rowindex }) => {
     rowindex = Number(rowindex);
@@ -167,6 +181,7 @@ const Table = ({ setContextState }) => {
     ] : [];
 
     if (row) {
+      if (canEdit(colname)) cellOptions.push(MenuActions.EditCellOption);
       let cellValue = row[colname];
       const cellValueIsObject = cellValue && (Array.isArray(cellValue) ?? cellValue.toString() === '[object Object]');
       const replaceString = cellValueIsObject ? t('Cell Value', '单元格值') : `'${cellValue}'`;
@@ -235,7 +250,7 @@ const Table = ({ setContextState }) => {
   if (result.section === 'ddl' && !error) return <Paper square elevation={0} className="result" style={{ flexDirection: 'column', overflow: 'hidden' }}><pre style={{ flex: 1, overflow: 'auto', whiteSpace: 'pre', userSelect: 'text' }}>{rows[0]?.DDL || t('DDL unavailable', 'DDL 不可用')}</pre><FooterActions /></Paper>;
 
   return (
-    <CellSelection.Provider value={{ selected, select }}>
+    <CellSelection.Provider value={{ selected, select, canEdit, editCell }}>
     <MenuProvider
       onOpen={onMenuOpen}
       getOptions={getMenuOptions}
