@@ -10,7 +10,7 @@ From the repository root, run `yarn install`, then `yarn workspace sqltools-driv
 
 - SYS-qualified internal dictionary queries; schema browsing via SYS.ALL_USERS and owner-aware table, view and column queries.
 - Schema-qualified record previews; user SQL is not rewritten for this change.
-- SID or service-name connection settings, plus custom connect descriptors.
+- First-class Service Name, SID and Connection String options; existing saved SID settings remain compatible. The connection wizard follows the VS Code Chinese display language.
 - Load runtime dependencies lazily; reuse a single Oracle session until disconnect to preserve transactions.
 - No database-side DDL, grants, or changes to CURRENT_SCHEMA.
 
@@ -123,3 +123,10 @@ After installing the oracle Driver for SQLTools, you will be able to create conn
 
 
 Thanks to [vscode-sqltools](https://github.com/mtxr/vscode-sqltools), [node-oracledb](https://github.com/oracle/node-oracledb), [older sqltools oracle driver](https://github.com/mickeypearce/vscode-sqltools/tree/master/packages/drivers/oracle)
+## Table browsing and editing
+
+The core displays separate Columns, DDL, Indexes, Keys, and Constraints tabs for Oracle table inspection. DDL access depends on Oracle privileges. Oracle table previews with a visible, supported primary key can edit non-key text columns and safe integer NUMBER values (including NULL). Double-click, F2, or use the context menu to edit a cell. The extension asks before committing; it uses bind parameters, the full primary key, the previous cell value and a separate connection. Zero or multiple affected rows are rolled back. Arbitrary query results, views, key/identity columns, LOBs, dates and unsupported types remain read-only. Oracle treats empty strings as NULL. Other drivers must implement their own update method; the core does not generate dialect-specific UPDATE statements.
+
+### Read-only Oracle DDL
+
+The driver prefers `SYS.DBMS_METADATA.GET_DDL`. If Oracle returns ORA-16000 (read-only) or the known metadata access errors ORA-31603/ORA-01031 for a table or view, it reconstructs logical DDL using bound SELECTs against accessible SYS dictionary views. The generated text identifies itself as reconstructed and is not a complete schema export; physical options and dependent objects are not reproduced. Other errors are propagated. The DDL viewer and tree definition command share this implementation. No database write, privilege change, or mode change is attempted by the fallback.

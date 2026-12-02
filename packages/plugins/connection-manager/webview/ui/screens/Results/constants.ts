@@ -12,6 +12,7 @@ export const availableFilterOperations = [
 ];
 
 export enum MenuActions {
+  EditCellOption = 'Edit Cell',
   FilterByValueOption = 'Filter By {contextAction}',
   ReRunQueryOption = 'Re-Run This Query',
   ClearSelection = 'Clear Selection',

@@ -62,6 +62,14 @@ export default abstract class AbstractDriver<ConnectionType extends any, DriverO
         this.singleQuery(this.queries.fetchRecords(params), opt),
         this.singleQuery(this.queries.countRecords(params), opt),
       ]));
+      if (!records.error && !records.cols.length && !records.results.length && this.queries.fetchColumns) {
+        try {
+          const columns = await this.queryResults(this.queries.fetchColumns(table), opt);
+          records.cols = columns.map(column => column.label);
+        } catch (error) {
+          this.log.warn('Empty table preview: column metadata unavailable: %O', error);
+        }
+      }
       records.baseQuery = this.queries.fetchRecords.raw;
       records.pageSize = limit;
       records.page = page;

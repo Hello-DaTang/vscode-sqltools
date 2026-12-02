@@ -9,6 +9,9 @@ describe('Oracle connection strings', () => {
     expect(buildConnectionString({ ...base, oracleOptions: { connectType: 'sid' } }))
       .toBe('(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=db.example.test)(PORT=1521))(CONNECT_DATA=(SID=ORCL)))');
   });
+  it('preserves explicit descriptors even when SID mode is stored', () => {
+    expect(buildConnectionString({ ...base, oracleOptions: { connectType: 'sid' }, connectString: 'CUSTOM_ALIAS' })).toBe('CUSTOM_ALIAS');
+  });
   it('preserves explicit connect strings', () => {
     expect(buildConnectionString({ ...base, connectString: 'CUSTOM_ALIAS' })).toBe('CUSTOM_ALIAS');
   });

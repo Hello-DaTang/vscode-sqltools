@@ -7,9 +7,11 @@ import { getNameFromId } from '@sqltools/util/connection';
 import { DISPLAY_NAME } from '@sqltools/util/constants';
 import { UIAction } from './ui/screens/Results/actions';
 
+const t = (en: string, zh: string) => vscode.env.language.toLowerCase().startsWith('zh') ? zh : en;
+
 class ResultsWebview extends WebviewProvider<ResultsScreenState> {
   protected id: string = 'Results';
-  protected title: string = `${DISPLAY_NAME} Results`;
+  protected title: string = `${DISPLAY_NAME} ${t('Results', '结果')}`;
   protected isOpen = false;
 
   constructor(public requestId: string, private syncConsoleMessages: ((messages: NSDatabase.IResult['messages']) => void)) {
@@ -94,7 +96,7 @@ class ResultsWebview extends WebviewProvider<ResultsScreenState> {
   }
 
   updateResults = (payload: NSDatabase.IResult[]) => {
-    this.title = `${DISPLAY_NAME} Console`;
+    this.title = `${DISPLAY_NAME} ${t('Console', '控制台')}`;
     try {
       const prefix = getNameFromId(payload[0].connId);
       let suffix: string;
@@ -116,7 +118,7 @@ class ResultsWebview extends WebviewProvider<ResultsScreenState> {
           let truncatedQuery = payload[0].query.length > 16 ? `${payload[0].query.substring(0, 16)}...` : payload[0].query;
           suffix = payload[0].label ? payload[0].label : truncatedQuery.replace(/(\r?\n\s*)/gim, ' ');
         } else {
-          suffix = suffix || 'multiple query results';
+          suffix = suffix || t('multiple query results', '多条查询结果');
         }
       }
       this.title = `${prefix}: ${suffix}`;

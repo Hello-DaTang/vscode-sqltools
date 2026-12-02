@@ -5,6 +5,7 @@ const extensionDirectory = path.join(__dirname, '..', 'packages', 'extension');
 const manifest = readJson(path.join(extensionDirectory, 'package.json'));
 const english = readJson(path.join(extensionDirectory, 'package.nls.json'));
 const spanish = readJson(path.join(extensionDirectory, 'package.nls.es.json'));
+const chinese = readJson(path.join(extensionDirectory, 'package.nls.zh-cn.json'));
 const fields = new Set([
   'displayName',
   'description',
@@ -20,8 +21,11 @@ const references = new Set();
 walk(manifest);
 assertSameKeys(references, new Set(Object.keys(english)), 'English catalog');
 assertSameKeys(references, new Set(Object.keys(spanish)), 'Spanish catalog');
+assertSameKeys(references, new Set(Object.keys(chinese)), 'Chinese catalog');
 
 for (const key of references) {
+  assertTokensMatch(english[key], chinese[key], key, /command:[^)\s]+/g, 'command URI');
+  assertTokensMatch(english[key], chinese[key], key, /https?:\/\/[^\s)]+/g, 'URL');
   assertTokensMatch(english[key], spanish[key], key, /command:[^)\s]+/g, 'command URI');
   assertTokensMatch(english[key], spanish[key], key, /https?:\/\/[^\s)]+/g, 'URL');
 }

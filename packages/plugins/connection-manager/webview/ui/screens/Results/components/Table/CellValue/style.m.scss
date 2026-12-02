@@ -1,5 +1,6 @@
 .cell-value {
-  padding: 2px !important;
+  padding: 0 2px !important;
+  line-height: inherit;
   display: inline-block;
 }
 
@@ -15,4 +16,10 @@
 .false {
   composes: bool;
   background: var(--vscode-editorGutter-deletedBackground);
+}
+
+.null-value {
+  composes: cell-value;
+  color: var(--vscode-descriptionForeground);
+  font-style: italic;
 }

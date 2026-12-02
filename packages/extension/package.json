@@ -1,1336 +1,1342 @@
 {
-    "name": "sqltools",
-    "displayName": "%displayName%",
-    "description": "%description%",
-    "version": "0.28.7-SNAPSHOT",
-    "publisher": "mtxr",
-    "license": "MIT",
-    "preview": false,
-    "repository": {
-        "url": "https://github.com/mtxr/vscode-sqltools.git",
-        "type": "git"
-    },
-    "homepage": "https://vscode-sqltools.mteixeira.dev/?umd_source=marketplace&utm_medium=readme&utm_campaign=ext",
-    "bugs": {
-        "url": "https://github.com/mtxr/vscode-sqltools/issues"
-    },
-    "main": "./dist/extension.js",
-    "author": "Matheus Teixeira <me@mteixeira.dev>",
-    "private": true,
-    "engines": {
-        "vscode": "^1.78.0"
-    },
-    "categories": [
-        "Programming Languages",
-        "Snippets",
-        "Formatters",
-        "Other"
-    ],
-    "keywords": [
-        "cassandra",
-        "cockroach",
-        "cql",
-        "database",
-        "db",
-        "db2",
-        "dba",
-        "formatter",
-        "ibm_db",
-        "intersystems",
-        "intersystems caché",
-        "intersystems iris",
-        "mssql",
-        "mysql",
-        "oracle",
-        "oracledb",
-        "postgres",
-        "postgresql",
-        "redshift",
-        "rdbms",
-        "dbms",
-        "sql server",
-        "sql",
-        "sqlite",
-        "sqlplus",
-        "sqltools",
-        "sap",
-        "saphana"
-    ],
-    "galleryBanner": {
-        "theme": "dark",
-        "color": "#555555"
-    },
-    "icon": "icons/icon-128.png",
-    "badges": [
-        {
-            "description": "LICENSE",
-            "url": "https://img.shields.io/github/license/mtxr/vscode-sqltools?style=for-the-badge",
-            "href": "https://github.com/mtxr/vscode-sqltools/blob/dev/LICENSE.md"
-        }
-    ],
-    "activationEvents": [
-        "*"
-    ],
-    "contributes": {
-        "authentication": [
-            {
-                "id": "sqltools-driver-credentials",
-                "label": "SQLTools Driver Credentials"
-            }
-        ],
-        "colors": [
-            {
-                "id": "sqltools.currentQueryBg",
-                "description": "%color.sqltools.currentQueryBg.description%",
-                "defaults": {
-                    "dark": "#00a2ff20",
-                    "light": "#00a2ff20",
-                    "highContrast": "#00a2ff20"
-                }
-            },
-            {
-                "id": "sqltools.currentQueryOutline",
-                "description": "%color.sqltools.currentQueryOutline.description%",
-                "defaults": {
-                    "dark": "#00a2ff20",
-                    "light": "#00a2ff20",
-                    "highContrast": "#00a2ff20"
-                }
-            }
-        ],
-        "languages": [
-            {
-                "id": "sql",
-                "extensions": [
-                    ".sql",
-                    ".dsql"
-                ],
-                "aliases": [
-                    "SQL",
-                    "sql"
-                ],
-                "firstLine": "^[\\s\\t]*--[\\s\\t]*\\b[sS][qQ][lL]\\b",
-                "configuration": "./language/language-configuration.json"
-            }
-        ],
-        "grammars": [
-            {
-                "language": "sql",
-                "scopeName": "source.sql",
-                "path": "./language/sql.tmLanguage.json"
-            }
-        ],
-        "commands": [
-            {
-                "title": "%command.sqltools.selectConnection.title%",
-                "command": "sqltools.selectConnection",
-                "category": "%command.sqltools.selectConnection.category%",
-                "icon": {
-                    "light": "icons/connect-light.svg",
-                    "dark": "icons/connect-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.closeConnection.title%",
-                "command": "sqltools.closeConnection",
-                "category": "%command.sqltools.closeConnection.category%",
-                "icon": {
-                    "light": "icons/disconnect-light.svg",
-                    "dark": "icons/disconnect-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.bookmarkSelection.title%",
-                "command": "sqltools.bookmarkSelection",
-                "category": "%command.sqltools.bookmarkSelection.category%",
-                "icon": {
-                    "light": "icons/add-light.svg",
-                    "dark": "icons/add-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.clearBookmarks.title%",
-                "command": "sqltools.clearBookmarks",
-                "category": "%command.sqltools.clearBookmarks.category%",
-                "icon": {
-                    "light": "icons/trash-light.svg",
-                    "dark": "icons/trash-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.deleteBookmark.title%",
-                "command": "sqltools.deleteBookmark",
-                "category": "%command.sqltools.deleteBookmark.category%"
-            },
-            {
-                "title": "%command.sqltools.editBookmark.title%",
-                "command": "sqltools.editBookmark",
-                "category": "%command.sqltools.editBookmark.category%",
-                "icon": {
-                    "light": "icons/edit-light.svg",
-                    "dark": "icons/edit-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.runFromBookmarks.title%",
-                "command": "sqltools.runFromBookmarks",
-                "category": "%command.sqltools.runFromBookmarks.category%",
-                "icon": {
-                    "light": "icons/run-light.svg",
-                    "dark": "icons/run-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.runFromHistory.title%",
-                "command": "sqltools.runFromHistory",
-                "category": "%command.sqltools.runFromHistory.category%",
-                "icon": {
-                    "light": "icons/run-light.svg",
-                    "dark": "icons/run-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.editHistory.title%",
-                "command": "sqltools.editHistory",
-                "category": "%command.sqltools.editHistory.category%",
-                "icon": {
-                    "light": "icons/edit-light.svg",
-                    "dark": "icons/edit-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.clearHistory.title%",
-                "command": "sqltools.clearHistory",
-                "category": "%command.sqltools.clearHistory.category%",
-                "icon": {
-                    "light": "icons/trash-light.svg",
-                    "dark": "icons/trash-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.executeCurrentQuery.title%",
-                "command": "sqltools.executeCurrentQuery",
-                "category": "%command.sqltools.executeCurrentQuery.category%"
-            },
-            {
-                "title": "%command.sqltools.describeTable.title%",
-                "command": "sqltools.describeTable",
-                "category": "%command.sqltools.describeTable.category%"
-            },
-            {
-                "title": "%command.sqltools.formatSql.title%",
-                "command": "sqltools.formatSql",
-                "category": "%command.sqltools.formatSql.category%"
-            },
-            {
-                "title": "%command.sqltools.executeQuery.title%",
-                "command": "sqltools.executeQuery",
-                "category": "%command.sqltools.executeQuery.category%"
-            },
-            {
-                "title": "%command.sqltools.executeQueryFromFile.title%",
-                "command": "sqltools.executeQueryFromFile",
-                "category": "%command.sqltools.executeQueryFromFile.category%"
-            },
-            {
-                "title": "%command.sqltools.executeFromInput.title%",
-                "command": "sqltools.executeFromInput",
-                "category": "%command.sqltools.executeFromInput.category%"
-            },
-            {
-                "title": "%command.sqltools.showOutputChannel.title%",
-                "command": "sqltools.showOutputChannel",
-                "category": "%command.sqltools.showOutputChannel.category%"
-            },
-            {
-                "title": "%command.sqltools.showRecords.title%",
-                "command": "sqltools.showRecords",
-                "category": "%command.sqltools.showRecords.category%",
-                "icon": {
-                    "light": "icons/show-light.svg",
-                    "dark": "icons/show-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.aboutVersion.title%",
-                "command": "sqltools.aboutVersion",
-                "category": "%command.sqltools.aboutVersion.category%"
-            },
-            {
-                "title": "%command.sqltools.openAddConnectionScreen.title%",
-                "command": "sqltools.openAddConnectionScreen",
-                "category": "%command.sqltools.openAddConnectionScreen.category%",
-                "icon": {
-                    "light": "icons/add-connection-light.svg",
-                    "dark": "icons/add-connection-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.openEditConnectionScreen.title%",
-                "command": "sqltools.openEditConnectionScreen",
-                "category": "%command.sqltools.openEditConnectionScreen.category%"
-            },
-            {
-                "title": "%command.sqltools.openSettings.title%",
-                "command": "sqltools.openSettings",
-                "category": "%command.sqltools.openSettings.category%"
-            },
-            {
-                "title": "%command.sqltools.deleteConnection.title%",
-                "command": "sqltools.deleteConnection",
-                "category": "%command.sqltools.deleteConnection.category%"
-            },
-            {
-                "title": "%command.sqltools.insertText.title%",
-                "command": "sqltools.insertText",
-                "category": "%command.sqltools.insertText.category%"
-            },
-            {
-                "title": "%command.sqltools.copyTextFromTreeItem.title%",
-                "command": "sqltools.copyTextFromTreeItem",
-                "category": "%command.sqltools.copyTextFromTreeItem.category%"
-            },
-            {
-                "title": "%command.sqltools.copyTextFromConsoleMessages.title%",
-                "command": "sqltools.copyTextFromConsoleMessages"
-            },
-            {
-                "title": "%command.sqltools.generateInsertQuery.title%",
-                "command": "sqltools.generateInsertQuery",
-                "category": "%command.sqltools.generateInsertQuery.category%",
-                "icon": {
-                    "light": "icons/add-light.svg",
-                    "dark": "icons/add-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.generateDefinitionQuery.title%",
-                "command": "sqltools.generateDefinitionQuery",
-                "category": "%command.sqltools.generateDefinitionQuery.category%",
-                "icon": {
-                    "light": "icons/definition-light.svg",
-                    "dark": "icons/definition-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.refreshTree.title%",
-                "command": "sqltools.refreshTree",
-                "category": "%command.sqltools.refreshTree.category%",
-                "icon": {
-                    "light": "icons/refresh-light.svg",
-                    "dark": "icons/refresh-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.newSqlFile.title%",
-                "command": "sqltools.newSqlFile",
-                "category": "%command.sqltools.newSqlFile.category%",
-                "icon": {
-                    "light": "icons/new-sql-file-light.svg",
-                    "dark": "icons/new-sql-file-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.saveResults.title%",
-                "command": "sqltools.saveResults",
-                "category": "%command.sqltools.saveResults.category%",
-                "icon": {
-                    "light": "icons/save-light.svg",
-                    "dark": "icons/save-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.openResults.title%",
-                "command": "sqltools.openResults",
-                "category": "%command.sqltools.openResults.category%",
-                "icon": {
-                    "light": "icons/view-light.svg",
-                    "dark": "icons/view-dark.svg"
-                }
-            },
-            {
-                "title": "%command.sqltools.attachFileToConnection.title%",
-                "command": "sqltools.attachFileToConnection",
-                "category": "%command.sqltools.attachFileToConnection.category%"
-            },
-            {
-                "title": "%command.sqltools.detachConnectionFromFile.title%",
-                "command": "sqltools.detachConnectionFromFile",
-                "category": "%command.sqltools.detachConnectionFromFile.category%"
-            },
-            {
-                "title": "%command.sqltools.openDocs.title%",
-                "command": "sqltools.openDocs",
-                "category": "%command.sqltools.openDocs.category%"
-            }
-        ],
-        "keybindings": [
-            {
-                "command": "sqltools.copyTextFromTreeItem",
-                "key": "ctrl+c",
-                "mac": "cmd+c",
-                "when": "focusedView == sqltools-view-connectionExplorer && sideBarFocus"
-            },
-            {
-                "command": "workbench.action.quickOpen",
-                "key": "ctrl+e ctrl+e",
-                "mac": "cmd+e cmd+e",
-                "when": "!config.sqltools.disableChordKeybindings && !(editorTextFocus || editorHasSelection)"
-            },
-            {
-                "command": "sqltools.formatSql",
-                "key": "ctrl+e ctrl+b",
-                "mac": "cmd+e cmd+b",
-                "when": "!config.sqltools.disableChordKeybindings && editorTextFocus && !editorReadonly && editorHasSelection"
-            },
-            {
-                "command": "sqltools.executeQuery",
-                "key": "ctrl+e ctrl+e",
-                "mac": "cmd+e cmd+e",
-                "when": "!config.sqltools.disableChordKeybindings && editorTextFocus && editorHasSelection"
-            },
-            {
-                "command": "sqltools.describeTable",
-                "key": "ctrl+e ctrl+d",
-                "mac": "cmd+e cmd+d",
-                "when": "!config.sqltools.disableChordKeybindings"
-            },
-            {
-                "command": "sqltools.runFromHistory",
-                "key": "ctrl+e ctrl+h",
-                "mac": "cmd+e cmd+h",
-                "when": "!config.sqltools.disableChordKeybindings"
-            },
-            {
-                "command": "sqltools.runFromBookmarks",
-                "key": "ctrl+e ctrl+a",
-                "mac": "cmd+e cmd+a",
-                "when": "!config.sqltools.disableChordKeybindings"
-            },
-            {
-                "command": "sqltools.showRecords",
-                "key": "ctrl+e ctrl+s",
-                "mac": "cmd+e cmd+s",
-                "when": "!config.sqltools.disableChordKeybindings"
-            },
-            {
-                "command": "sqltools.deleteBookmark",
-                "key": "ctrl+e ctrl+r",
-                "mac": "cmd+e cmd+r",
-                "when": "!config.sqltools.disableChordKeybindings"
-            },
-            {
-                "command": "sqltools.bookmarkSelection",
-                "key": "ctrl+e ctrl+q",
-                "mac": "cmd+e q",
-                "when": "!config.sqltools.disableChordKeybindings && editorTextFocus && editorHasSelection"
-            }
-        ],
-        "configuration": {
-            "type": "object",
-            "title": "%contributes.configuration.title%",
-            "properties": {
-                "sqltools.disableReleaseNotifications": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "%contributes.configuration.properties.sqltools-disableReleaseNotifications.description%"
-                },
-                "sqltools.autoConnectTo": {
-                    "type": [
-                        "string",
-                        "array"
-                    ],
-                    "default": [],
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-autoConnectTo.markdownDescription%",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "sqltools.showStatusbar": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "%contributes.configuration.properties.sqltools-showStatusbar.description%",
-                    "deprecationMessage": "Deprecated. Use statusbar context menu option instead."
-                },
-                "sqltools.disableChordKeybindings": {
-                    "type": "boolean",
-                    "default": false,
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-disableChordKeybindings.markdownDescription%"
-                },
-                "sqltools.historySize": {
-                    "type": "number",
-                    "default": 100,
-                    "description": "%contributes.configuration.properties.sqltools-historySize.description%"
-                },
-                "sqltools.completionLanguages": {
-                    "type": "array",
-                    "default": [
-                        "sql"
-                    ],
-                    "items": {
-                        "type": "string"
-                    },
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-completionLanguages.markdownDescription%"
-                },
-                "sqltools.formatLanguages": {
-                    "type": "array",
-                    "default": [
-                        "sql"
-                    ],
-                    "items": {
-                        "type": "string"
-                    },
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-formatLanguages.markdownDescription%"
-                },
-                "sqltools.codelensLanguages": {
-                    "type": "array",
-                    "default": [
-                        "sql"
-                    ],
-                    "items": {
-                        "type": "string"
-                    },
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-codelensLanguages.markdownDescription%"
-                },
-                "sqltools.highlightQuery": {
-                    "type": "boolean",
-                    "default": true,
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-highlightQuery.markdownDescription%"
-                },
-                "sqltools.format": {
-                    "type": "object",
-                    "properties": {
-                        "reservedWordCase": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "enum": [
-                                "upper",
-                                "lower",
-                                "null"
-                            ],
-                            "enumDescriptions": [
-                                "Convert to UPPERCASE.",
-                                "Convert to lowercase.",
-                                "Do not change."
-                            ],
-                            "default": null,
-                            "description": "%contributes.configuration.properties.sqltools-format.properties.reservedWordCase.description%"
-                        },
-                        "language": {
-                            "type": "string",
-                            "enum": [
-                                "sql",
-                                "db2",
-                                "n1ql",
-                                "pl/sql"
-                            ],
-                            "default": "sql",
-                            "description": "%contributes.configuration.properties.sqltools-format.properties.language.description%"
-                        },
-                        "linesBetweenQueries": {
-                            "type": [
-                                "string",
-                                "number"
-                            ],
-                            "enum": [
-                                "preserve",
-                                1,
-                                2,
-                                3,
-                                4,
-                                5
-                            ],
-                            "enumDescriptions": [
-                                "Leave unchanged.",
-                                "1 linebreak.",
-                                "2 linebreaks.",
-                                "3 linebreaks.",
-                                "4 linebreaks.",
-                                "5 linebreaks."
-                            ],
-                            "default": 1,
-                            "description": "%contributes.configuration.properties.sqltools-format.properties.linesBetweenQueries.description%"
-                        }
-                    }
-                },
-                "sqltools.queryParams.enableReplace": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "%contributes.configuration.properties.sqltools-queryParams-enableReplace.description%"
-                },
-                "sqltools.queryParams.regex": {
-                    "type": "string",
-                    "default": "\\$[\\d]+|\\$\\[([\\d\\w]+)\\]",
-                    "description": "%contributes.configuration.properties.sqltools-queryParams-regex.description%",
-                    "required": true
-                },
-                "sqltools.connections": {
-                    "type": "array",
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-connections.markdownDescription%",
-                    "default": [],
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "name": {
-                                "type": "string",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.name.description%"
-                            },
-                            "group": {
-                                "type": "string",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.group.description%"
-                            },
-                            "server": {
-                                "type": "string",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.server.description%",
-                                "default": "127.0.0.1"
-                            },
-                            "port": {
-                                "type": "number",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.port.description%"
-                            },
-                            "socketPath": {
-                                "type": "string",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.socketPath.description%"
-                            },
-                            "database": {
-                                "type": "string",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.database.description%"
-                            },
-                            "domain": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.domain.description%"
-                            },
-                            "username": {
-                                "type": "string",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.username.description%"
-                            },
-                            "password": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.password.description%"
-                            },
-                            "askForPassword": {
-                                "type": "boolean",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.askForPassword.description%",
-                                "default": false
-                            },
-                            "driver": {
-                                "type": "string",
-                                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.driver.markdownDescription%"
-                            },
-                            "dialect": {
-                                "type": "string",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.dialect.description%",
-                                "deprecationMessage": "***DEPRECATED*** Replaced by `driver` property. Use `driver` property instead."
-                            },
-                            "connectString": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.connectString.description%"
-                            },
-                            "mssqlOptions": {
-                                "type": [
-                                    "null",
-                                    "object"
-                                ],
-                                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.mssqlOptions.markdownDescription%",
-                                "default": {},
-                                "properties": {
-                                    "encrypt": {
-                                        "type": [
-                                            "boolean",
-                                            "null"
-                                        ],
-                                        "default": null,
-                                        "description": "%contributes.configuration.properties.sqltools-connections.items.properties.mssqlOptions.properties.encrypt.description%"
-                                    }
-                                }
-                            },
-                            "mysqlOptions": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.mysqlOptions.description%",
-                                "default": {},
-                                "properties": {
-                                    "authProtocol": {
-                                        "type": "string",
-                                        "enum": [
-                                            "xprotocol",
-                                            "default"
-                                        ],
-                                        "default": "default"
-                                    },
-                                    "ssl": {
-                                        "type": [
-                                            "boolean",
-                                            "object",
-                                            "string",
-                                            "null"
-                                        ],
-                                        "default": null
-                                    }
-                                }
-                            },
-                            "pgOptions": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
-                                "default": {},
-                                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.pgOptions.markdownDescription%",
-                                "properties": {
-                                    "ssl": {
-                                        "type": [
-                                            "boolean",
-                                            "object",
-                                            "null"
-                                        ],
-                                        "default": null
-                                    }
-                                }
-                            },
-                            "oracleOptions": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
-                                "default": {},
-                                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.oracleOptions.markdownDescription%"
-                            },
-                            "cqlOptions": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
-                                "default": {},
-                                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.cqlOptions.markdownDescription%"
-                            },
-                            "connectionTimeout": {
-                                "type": "number",
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.connectionTimeout.description%",
-                                "default": 15
-                            },
-                            "previewLimit": {
-                                "type": "number",
-                                "default": 50,
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.previewLimit.description%"
-                            },
-                            "icons": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
-                                "default": null,
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.icons.description%",
-                                "properties": {
-                                    "active": {
-                                        "type": "string",
-                                        "default": null
-                                    },
-                                    "connected": {
-                                        "type": "string",
-                                        "default": null
-                                    },
-                                    "disconnected": {
-                                        "type": "string",
-                                        "default": null
-                                    }
-                                }
-                            },
-                            "variables": {
-                                "type": [
-                                    "object",
-                                    "null"
-                                ],
-                                "default": null,
-                                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.variables.description%",
-                                "properties": {}
-                            }
-                        }
-                    }
-                },
-                "sqltools.results.limit": {
-                    "type": "number",
-                    "description": "%contributes.configuration.properties.sqltools-results-limit.description%",
-                    "default": 50
-                },
-                "sqltools.results.showConsoleOnError": {
-                    "type": "boolean",
-                    "description": "%contributes.configuration.properties.sqltools-results-showConsoleOnError.description%",
-                    "default": true
-                },
-                "sqltools.results.reuseTabs": {
-                    "type": "string",
-                    "description": "%contributes.configuration.properties.sqltools-results-reuseTabs.description%",
-                    "default": "never",
-                    "enum": [
-                        "never",
-                        "connection"
-                    ],
-                    "enumDescriptions": [
-                        "Every request creates a new tab.",
-                        "There is a single tab for each connection."
-                    ]
-                },
-                "sqltools.results.location": {
-                    "type": [
-                        "string"
-                    ],
-                    "default": "next",
-                    "enum": [
-                        "none",
-                        "next",
-                        "current",
-                        "end",
-                        "1",
-                        "2",
-                        "3",
-                        "4",
-                        "5",
-                        "6",
-                        "7",
-                        "8",
-                        "9"
-                    ],
-                    "enumDescriptions": [
-                        "Do not open a results tab.",
-                        "New group if nothing open. Second group if currently active text editor is in first group. Otherwise third group.",
-                        "Current active group.",
-                        "The third group.",
-                        "First group.",
-                        "Second group.",
-                        "Third group.",
-                        "Fourth group.",
-                        "Fifth group.",
-                        "Sixth group.",
-                        "Seventh group.",
-                        "Eighth group.",
-                        "Ninth group."
-                    ],
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-results-location.markdownDescription%"
-                },
-                "sqltools.results.customization": {
-                    "type": "object",
-                    "description": "%contributes.configuration.properties.sqltools-results-customization.description%",
-                    "default": {},
-                    "properties": {
-                        "font-family": {
-                            "type": "string"
-                        },
-                        "font-size": {
-                            "type": "string"
-                        },
-                        "table-cell-padding": {
-                            "type": "string",
-                            "default": "2px 4px"
-                        }
-                    }
-                },
-                "sqltools.tableTreeItemsExpanded": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "%contributes.configuration.properties.sqltools-tableTreeItemsExpanded.description%"
-                },
-                "sqltools.defaultExportType": {
-                    "type": "string",
-                    "enum": [
-                        "prompt",
-                        "csv",
-                        "json"
-                    ],
-                    "default": "prompt",
-                    "description": "%contributes.configuration.properties.sqltools-defaultExportType.description%"
-                },
-                "sqltools.defaultOpenType": {
-                    "type": "string",
-                    "enum": [
-                        "prompt",
-                        "csv",
-                        "json"
-                    ],
-                    "default": "prompt",
-                    "description": "%contributes.configuration.properties.sqltools-defaultOpenType.description%"
-                },
-                "sqltools.csvExport.delimiter": {
-                    "type": "string",
-                    "minLength": 1,
-                    "default": ",",
-                    "description": "%contributes.configuration.properties.sqltools-csvExport-delimiter.description%"
-                },
-                "sqltools.csvExport.header": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "%contributes.configuration.properties.sqltools-csvExport-header.description%"
-                },
-                "sqltools.csvExport.quote": {
-                    "type": "string",
-                    "default": "\"",
-                    "description": "%contributes.configuration.properties.sqltools-csvExport-quote.description%"
-                },
-                "sqltools.csvExport.quoted": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "%contributes.configuration.properties.sqltools-csvExport-quoted.description%"
-                },
-                "sqltools.csvExport.quoted_empty": {
-                    "type": "boolean",
-                    "default": true,
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-csvExport-quoted-empty.markdownDescription%"
-                },
-                "sqltools.csvExport.quoted_string": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "%contributes.configuration.properties.sqltools-csvExport-quoted-string.description%"
-                },
-                "sqltools.csvExport.record_delimiter": {
-                    "type": "string",
-                    "minLength": 1,
-                    "default": "unix",
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-csvExport-record-delimiter.markdownDescription%"
-                },
-                "sqltools.useNodeRuntime": {
-                    "type": [
-                        "null",
-                        "boolean",
-                        "string"
-                    ],
-                    "default": false,
-                    "description": "%contributes.configuration.properties.sqltools-useNodeRuntime.description%"
-                },
-                "sqltools.disableNodeDetectNotifications": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "%contributes.configuration.properties.sqltools-disableNodeDetectNotifications.description%"
-                },
-                "sqltools.languageServerEnv": {
-                    "type": "object",
-                    "default": {},
-                    "markdownDescription": "%contributes.configuration.properties.sqltools-languageServerEnv.markdownDescription%"
-                },
-                "sqltools.sortColumns": {
-                    "type": [
-                        "null",
-                        "string"
-                    ],
-                    "enum": [
-                        "name",
-                        "ordinalnumber"
-                    ],
-                    "default": "name",
-                    "description": "%contributes.configuration.properties.sqltools-sortColumns.description%"
-                },
-                "sqltools.flattenGroupsIfOne": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "%contributes.configuration.properties.sqltools-flattenGroupsIfOne.description%"
-                },
-                "sqltools.autoOpenSessionFiles": {
-                    "type": "boolean",
-                    "default": true,
-                    "description": "%contributes.configuration.properties.sqltools-autoOpenSessionFiles.description%"
-                },
-                "sqltools.sessionFilesFolder": {
-                    "type": "string",
-                    "default": "",
-                    "description": "%contributes.configuration.properties.sqltools-sessionFilesFolder.description%"
-                },
-                "sqltools.dependencyManager": {
-                    "type": "object",
-                    "description": "%contributes.configuration.properties.sqltools-dependencyManager.description%",
-                    "default": {
-                        "packageManager": "npm",
-                        "installArgs": [
-                            "install"
-                        ],
-                        "runScriptArgs": [
-                            "run"
-                        ],
-                        "autoAccept": false
-                    },
-                    "properties": {
-                        "packageManager": {
-                            "type": "string",
-                            "markdownDescription": "%contributes.configuration.properties.sqltools-dependencyManager.properties.packageManager.markdownDescription%",
-                            "default": "npm"
-                        },
-                        "installArgs": {
-                            "type": "array",
-                            "markdownDescription": "%contributes.configuration.properties.sqltools-dependencyManager.properties.installArgs.markdownDescription%",
-                            "default": [
-                                "install"
-                            ]
-                        },
-                        "runScriptArgs": {
-                            "type": "array",
-                            "description": "%contributes.configuration.properties.sqltools-dependencyManager.properties.runScriptArgs.description%",
-                            "default": [
-                                "run"
-                            ]
-                        },
-                        "autoAccept": {
-                            "type": "boolean",
-                            "default": false,
-                            "description": "%contributes.configuration.properties.sqltools-dependencyManager.properties.autoAccept.description%"
-                        }
-                    }
-                },
-                "sqltools.connectionExplorer.groupConnected": {
-                    "type": "boolean",
-                    "description": "%contributes.configuration.properties.sqltools-connectionExplorer-groupConnected.description%",
-                    "default": false
-                }
-            }
-        },
-        "views": {
-            "sqltoolsActivityBarContainer": [
-                {
-                    "id": "sqltoolsViewConnectionExplorer",
-                    "name": "%view.sqltoolsViewConnectionExplorer.name%"
-                },
-                {
-                    "id": "sqltoolsViewBookmarksExplorer",
-                    "name": "%view.sqltoolsViewBookmarksExplorer.name%"
-                },
-                {
-                    "id": "sqltoolsViewHistoryExplorer",
-                    "name": "%view.sqltoolsViewHistoryExplorer.name%"
-                }
-            ],
-            "sqltoolsPanelContainer": [
-                {
-                    "id": "sqltoolsViewConsoleMessages",
-                    "name": "%view.sqltoolsViewConsoleMessages.name%",
-                    "when": "sqltools.consoleMessages.active"
-                }
-            ]
-        },
-        "viewsContainers": {
-            "activitybar": [
-                {
-                    "id": "sqltoolsActivityBarContainer",
-                    "icon": "icons/sqltools-sidebar.svg",
-                    "title": "%viewContainer.sqltoolsActivityBarContainer.title%"
-                }
-            ],
-            "panel": [
-                {
-                    "id": "sqltoolsPanelContainer",
-                    "icon": "icons/sqltools-sidebar.svg",
-                    "title": "%viewContainer.sqltoolsPanelContainer.title%"
-                }
-            ]
-        },
-        "viewsWelcome": [
-            {
-                "view": "sqltoolsViewConnectionExplorer",
-                "contents": "%viewsWelcome.sqltoolsViewConnectionExplorer.contents%"
-            }
-        ],
-        "menus": {
-            "commandPalette": [
-                {
-                    "command": "sqltools.insertText",
-                    "when": "false"
-                },
-                {
-                    "command": "sqltools.copyTextFromTreeItem",
-                    "when": "false"
-                },
-                {
-                    "command": "sqltools.copyTextFromConsoleMessages",
-                    "when": "false"
-                },
-                {
-                    "command": "sqltools.refreshTree",
-                    "when": "false"
-                },
-                {
-                    "command": "sqltools.generateInsertQuery",
-                    "when": "false"
-                },
-                {
-                    "command": "sqltools.generateDefinitionQuery",
-                    "when": "false"
-                },
-                {
-                    "command": "sqltools.attachFileToConnection",
-                    "when": "!sqltools.file.connectionAttached && editorLangId == sql"
-                },
-                {
-                    "command": "sqltools.detachConnectionFromFile",
-                    "when": "sqltools.file.connectionAttached && editorLangId == sql"
-                },
-                {
-                    "command": "sqltools.saveResults",
-                    "when": "sqltools.Results.active"
-                },
-                {
-                    "command": "sqltools.openResults",
-                    "when": "sqltools.Results.active"
-                },
-                {
-                    "command": "sqltools.formatSql",
-                    "when": "editorHasSelection"
-                },
-                {
-                    "command": "sqltools.executeQuery",
-                    "when": "editorHasSelection"
-                },
-                {
-                    "command": "sqltools.bookmarkSelection",
-                    "when": "editorHasSelection"
-                }
-            ],
-            "view/title": [
-                {
-                    "command": "sqltools.openAddConnectionScreen",
-                    "when": "view == sqltoolsViewConnectionExplorer",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "sqltools.newSqlFile",
-                    "when": "view == sqltoolsViewConnectionExplorer",
-                    "group": "navigation@2"
-                },
-                {
-                    "command": "sqltools.refreshTree",
-                    "when": "view == sqltoolsViewConnectionExplorer",
-                    "group": "navigation@3"
-                },
-                {
-                    "command": "sqltools.clearBookmarks",
-                    "when": "view == sqltoolsViewBookmarksExplorer",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "sqltools.bookmarkSelection",
-                    "when": "view == sqltoolsViewBookmarksExplorer",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "sqltools.clearHistory",
-                    "when": "view == sqltoolsViewHistoryExplorer",
-                    "group": "navigation@1"
-                }
-            ],
-            "view/item/context": [
-                {
-                    "command": "sqltools.selectConnection",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem == connection",
-                    "group": "navigation@0"
-                },
-                {
-                    "command": "sqltools.closeConnection",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem == connectedConnection",
-                    "group": "navigation@0"
-                },
-                {
-                    "command": "sqltools.refreshTree",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem == connectedConnection",
-                    "group": "navigation@0"
-                },
-                {
-                    "command": "sqltools.openEditConnectionScreen",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^(connection|connectedConnection)$/",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "sqltools.openSettings",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^(connection|connectedConnection)$/",
-                    "group": "sqltools.dbExplorer.edit@0"
-                },
-                {
-                    "command": "sqltools.deleteConnection",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^(connection|connectedConnection)$/",
-                    "group": "sqltools.dbExplorer@0"
-                },
-                {
-                    "command": "sqltools.showRecords",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView)$/",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "sqltools.describeTable",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view)$/",
-                    "group": "navigation@2"
-                },
-                {
-                    "command": "sqltools.generateInsertQuery",
-                    "when": "!editorReadonly && view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view)$/",
-                    "group": "navigation@3"
-                },
-                {
-                    "command": "sqltools.generateDefinitionQuery",
-                    "when": "!editorReadonly && view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView|function|procedure|index|trigger)$/",
-                    "group": "navigation@4"
-                },
-                {
-                    "command": "sqltools.insertText",
-                    "when": "!editorReadonly && view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(.+)/",
-                    "group": "sqltools.connectionExplorer.edit@0"
-                },
-                {
-                    "command": "sqltools.copyTextFromTreeItem",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(.+)/",
-                    "group": "sqltools.connectionExplorer.edit@1"
-                },
-                {
-                    "command": "sqltools.copyTextFromConsoleMessages",
-                    "when": "view == sqltoolsViewConsoleMessages",
-                    "group": "sqltools.consoleMessages.edit@1"
-                },
-                {
-                    "command": "sqltools.selectConnection",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem == connection",
-                    "group": "inline@0"
-                },
-                {
-                    "command": "sqltools.closeConnection",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem == connectedConnection",
-                    "group": "inline@0"
-                },
-                {
-                    "command": "sqltools.generateInsertQuery",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view)$/",
-                    "group": "inline@0"
-                },
-                {
-                    "command": "sqltools.generateDefinitionQuery",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView|function|procedure|index|trigger)$/",
-                    "group": "inline@0"
-                },
-                {
-                    "command": "sqltools.showRecords",
-                    "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView)$/",
-                    "group": "inline@1"
-                },
-                {
-                    "command": "sqltools.editHistory",
-                    "when": "view == sqltoolsViewHistoryExplorer && viewItem == history.item",
-                    "group": "inline@0"
-                },
-                {
-                    "command": "sqltools.runFromHistory",
-                    "when": "view == sqltoolsViewHistoryExplorer && viewItem == history.item",
-                    "group": "inline@0"
-                },
-                {
-                    "command": "sqltools.runFromHistory",
-                    "when": "view == sqltoolsViewHistoryExplorer && viewItem == history.item",
-                    "group": "navigation@0"
-                },
-                {
-                    "command": "sqltools.editHistory",
-                    "when": "view == sqltoolsViewBookmarksExplorer && viewItem == history.item",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "sqltools.runFromBookmarks",
-                    "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
-                    "group": "inline@1"
-                },
-                {
-                    "command": "sqltools.editBookmark",
-                    "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
-                    "group": "inline@0"
-                },
-                {
-                    "command": "sqltools.runFromBookmarks",
-                    "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
-                    "group": "navigation@0"
-                },
-                {
-                    "command": "sqltools.editBookmark",
-                    "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
-                    "group": "navigation@1"
-                },
-                {
-                    "command": "sqltools.deleteBookmark",
-                    "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
-                    "group": "sqltools.bmExplorer@0"
-                }
-            ],
-            "editor/title": [
-                {
-                    "command": "sqltools.saveResults",
-                    "group": "navigation",
-                    "when": "sqltools.Results.active"
-                },
-                {
-                    "command": "sqltools.openResults",
-                    "group": "navigation",
-                    "when": "sqltools.Results.active"
-                }
-            ],
-            "editor/context": [
-                {
-                    "command": "sqltools.attachFileToConnection",
-                    "group": "sqltools@0",
-                    "when": "!sqltools.file.connectionAttached && editorLangId == sql"
-                },
-                {
-                    "command": "sqltools.detachConnectionFromFile",
-                    "group": "sqltools@0",
-                    "when": "sqltools.file.connectionAttached && editorLangId == sql"
-                },
-                {
-                    "command": "sqltools.formatSql",
-                    "group": "sqltools@2",
-                    "when": "editorHasSelection"
-                },
-                {
-                    "command": "sqltools.executeQuery",
-                    "group": "sqltools@01",
-                    "when": "editorHasSelection"
-                },
-                {
-                    "command": "sqltools.bookmarkSelection",
-                    "group": "sqltools@3",
-                    "when": "editorHasSelection"
-                }
-            ],
-            "explorer/context": [
-                {
-                    "command": "sqltools.attachFileToConnection",
-                    "group": "sqltools@0",
-                    "when": "resourceLangId == sql"
-                }
-            ]
-        }
-    },
-    "devDependencies": {
-        "@babel/cli": "^7.5.5",
-        "@types/command-exists": "^1.2.0",
-        "@types/jest": "^24.0.11",
-        "@types/lodash": "^4.14.123",
-        "@types/vscode": "^1.72.0",
-        "cross-env": "^7.0.2",
-        "jest": "^26.6.3",
-        "jest-cli": "^26.6.3",
-        "lodash": "^4.18.1",
-        "ts-jest": "^26.5.4",
-        "typescript": "~4.8.3",
-        "vscode-test": "^1.5.1"
-    },
-    "dependencies": {
-        "@sqltools/log": "*",
-        "@sqltools/plugins": "*",
-        "@sqltools/util": "*",
-        "command-exists": "1.2.9",
-        "vscode-languageclient": "6.1.3"
-    },
-    "scripts": {
-        "test:tsc": "tsc --noEmit -p ./tsconfig.json --skipLibCheck"
+  "name": "sqltools",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.28.7-SNAPSHOT",
+  "publisher": "mtxr",
+  "license": "MIT",
+  "preview": false,
+  "repository": {
+    "url": "https://github.com/mtxr/vscode-sqltools.git",
+    "type": "git"
+  },
+  "homepage": "https://vscode-sqltools.mteixeira.dev/?umd_source=marketplace&utm_medium=readme&utm_campaign=ext",
+  "bugs": {
+    "url": "https://github.com/mtxr/vscode-sqltools/issues"
+  },
+  "main": "./dist/extension.js",
+  "author": "Matheus Teixeira <me@mteixeira.dev>",
+  "private": true,
+  "engines": {
+    "vscode": "^1.78.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Formatters",
+    "Other"
+  ],
+  "keywords": [
+    "cassandra",
+    "cockroach",
+    "cql",
+    "database",
+    "db",
+    "db2",
+    "dba",
+    "formatter",
+    "ibm_db",
+    "intersystems",
+    "intersystems caché",
+    "intersystems iris",
+    "mssql",
+    "mysql",
+    "oracle",
+    "oracledb",
+    "postgres",
+    "postgresql",
+    "redshift",
+    "rdbms",
+    "dbms",
+    "sql server",
+    "sql",
+    "sqlite",
+    "sqlplus",
+    "sqltools",
+    "sap",
+    "saphana"
+  ],
+  "galleryBanner": {
+    "theme": "dark",
+    "color": "#555555"
+  },
+  "icon": "icons/icon-128.png",
+  "badges": [
+    {
+      "description": "LICENSE",
+      "url": "https://img.shields.io/github/license/mtxr/vscode-sqltools?style=for-the-badge",
+      "href": "https://github.com/mtxr/vscode-sqltools/blob/dev/LICENSE.md"
     }
+  ],
+  "activationEvents": [
+    "*"
+  ],
+  "contributes": {
+    "authentication": [
+      {
+        "id": "sqltools-driver-credentials",
+        "label": "SQLTools Driver Credentials"
+      }
+    ],
+    "colors": [
+      {
+        "id": "sqltools.currentQueryBg",
+        "description": "%color.sqltools.currentQueryBg.description%",
+        "defaults": {
+          "dark": "#00a2ff20",
+          "light": "#00a2ff20",
+          "highContrast": "#00a2ff20"
+        }
+      },
+      {
+        "id": "sqltools.currentQueryOutline",
+        "description": "%color.sqltools.currentQueryOutline.description%",
+        "defaults": {
+          "dark": "#00a2ff20",
+          "light": "#00a2ff20",
+          "highContrast": "#00a2ff20"
+        }
+      }
+    ],
+    "languages": [
+      {
+        "id": "sql",
+        "extensions": [
+          ".sql",
+          ".dsql"
+        ],
+        "aliases": [
+          "SQL",
+          "sql"
+        ],
+        "firstLine": "^[\\s\\t]*--[\\s\\t]*\\b[sS][qQ][lL]\\b",
+        "configuration": "./language/language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "sql",
+        "scopeName": "source.sql",
+        "path": "./language/sql.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "title": "%command.sqltools.selectConnection.title%",
+        "command": "sqltools.selectConnection",
+        "category": "%command.sqltools.selectConnection.category%",
+        "icon": {
+          "light": "icons/connect-light.svg",
+          "dark": "icons/connect-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.closeConnection.title%",
+        "command": "sqltools.closeConnection",
+        "category": "%command.sqltools.closeConnection.category%",
+        "icon": {
+          "light": "icons/disconnect-light.svg",
+          "dark": "icons/disconnect-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.bookmarkSelection.title%",
+        "command": "sqltools.bookmarkSelection",
+        "category": "%command.sqltools.bookmarkSelection.category%",
+        "icon": {
+          "light": "icons/add-light.svg",
+          "dark": "icons/add-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.clearBookmarks.title%",
+        "command": "sqltools.clearBookmarks",
+        "category": "%command.sqltools.clearBookmarks.category%",
+        "icon": {
+          "light": "icons/trash-light.svg",
+          "dark": "icons/trash-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.deleteBookmark.title%",
+        "command": "sqltools.deleteBookmark",
+        "category": "%command.sqltools.deleteBookmark.category%"
+      },
+      {
+        "title": "%command.sqltools.editBookmark.title%",
+        "command": "sqltools.editBookmark",
+        "category": "%command.sqltools.editBookmark.category%",
+        "icon": {
+          "light": "icons/edit-light.svg",
+          "dark": "icons/edit-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.runFromBookmarks.title%",
+        "command": "sqltools.runFromBookmarks",
+        "category": "%command.sqltools.runFromBookmarks.category%",
+        "icon": {
+          "light": "icons/run-light.svg",
+          "dark": "icons/run-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.runFromHistory.title%",
+        "command": "sqltools.runFromHistory",
+        "category": "%command.sqltools.runFromHistory.category%",
+        "icon": {
+          "light": "icons/run-light.svg",
+          "dark": "icons/run-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.editHistory.title%",
+        "command": "sqltools.editHistory",
+        "category": "%command.sqltools.editHistory.category%",
+        "icon": {
+          "light": "icons/edit-light.svg",
+          "dark": "icons/edit-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.clearHistory.title%",
+        "command": "sqltools.clearHistory",
+        "category": "%command.sqltools.clearHistory.category%",
+        "icon": {
+          "light": "icons/trash-light.svg",
+          "dark": "icons/trash-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.executeCurrentQuery.title%",
+        "command": "sqltools.executeCurrentQuery",
+        "category": "%command.sqltools.executeCurrentQuery.category%"
+      },
+      {
+        "title": "%command.sqltools.describeTable.title%",
+        "command": "sqltools.describeTable",
+        "category": "%command.sqltools.describeTable.category%"
+      },
+      {
+        "title": "%command.sqltools.formatSql.title%",
+        "command": "sqltools.formatSql",
+        "category": "%command.sqltools.formatSql.category%"
+      },
+      {
+        "title": "%command.sqltools.executeQuery.title%",
+        "command": "sqltools.executeQuery",
+        "category": "%command.sqltools.executeQuery.category%"
+      },
+      {
+        "title": "%command.sqltools.executeQueryFromFile.title%",
+        "command": "sqltools.executeQueryFromFile",
+        "category": "%command.sqltools.executeQueryFromFile.category%"
+      },
+      {
+        "title": "%command.sqltools.executeFromInput.title%",
+        "command": "sqltools.executeFromInput",
+        "category": "%command.sqltools.executeFromInput.category%"
+      },
+      {
+        "title": "%command.sqltools.showOutputChannel.title%",
+        "command": "sqltools.showOutputChannel",
+        "category": "%command.sqltools.showOutputChannel.category%"
+      },
+      {
+        "title": "%command.sqltools.showRecords.title%",
+        "command": "sqltools.showRecords",
+        "category": "%command.sqltools.showRecords.category%",
+        "icon": {
+          "light": "icons/show-light.svg",
+          "dark": "icons/show-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.aboutVersion.title%",
+        "command": "sqltools.aboutVersion",
+        "category": "%command.sqltools.aboutVersion.category%"
+      },
+      {
+        "title": "%command.sqltools.openAddConnectionScreen.title%",
+        "command": "sqltools.openAddConnectionScreen",
+        "category": "%command.sqltools.openAddConnectionScreen.category%",
+        "icon": {
+          "light": "icons/add-connection-light.svg",
+          "dark": "icons/add-connection-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.openEditConnectionScreen.title%",
+        "command": "sqltools.openEditConnectionScreen",
+        "category": "%command.sqltools.openEditConnectionScreen.category%"
+      },
+      {
+        "title": "%command.sqltools.openSettings.title%",
+        "command": "sqltools.openSettings",
+        "category": "%command.sqltools.openSettings.category%"
+      },
+      {
+        "title": "%command.sqltools.deleteConnection.title%",
+        "command": "sqltools.deleteConnection",
+        "category": "%command.sqltools.deleteConnection.category%"
+      },
+      {
+        "title": "%command.sqltools.insertText.title%",
+        "command": "sqltools.insertText",
+        "category": "%command.sqltools.insertText.category%"
+      },
+      {
+        "title": "%command.sqltools.copyTextFromTreeItem.title%",
+        "command": "sqltools.copyTextFromTreeItem",
+        "category": "%command.sqltools.copyTextFromTreeItem.category%"
+      },
+      {
+        "title": "%command.sqltools.copyTextFromConsoleMessages.title%",
+        "command": "sqltools.copyTextFromConsoleMessages"
+      },
+      {
+        "title": "%command.sqltools.generateInsertQuery.title%",
+        "command": "sqltools.generateInsertQuery",
+        "category": "%command.sqltools.generateInsertQuery.category%",
+        "icon": {
+          "light": "icons/add-light.svg",
+          "dark": "icons/add-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.generateDefinitionQuery.title%",
+        "command": "sqltools.generateDefinitionQuery",
+        "category": "%command.sqltools.generateDefinitionQuery.category%",
+        "icon": {
+          "light": "icons/definition-light.svg",
+          "dark": "icons/definition-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.refreshTree.title%",
+        "command": "sqltools.refreshTree",
+        "category": "%command.sqltools.refreshTree.category%",
+        "icon": {
+          "light": "icons/refresh-light.svg",
+          "dark": "icons/refresh-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.newSqlFile.title%",
+        "command": "sqltools.newSqlFile",
+        "category": "%command.sqltools.newSqlFile.category%",
+        "icon": {
+          "light": "icons/new-sql-file-light.svg",
+          "dark": "icons/new-sql-file-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.saveResults.title%",
+        "command": "sqltools.saveResults",
+        "category": "%command.sqltools.saveResults.category%",
+        "icon": {
+          "light": "icons/save-light.svg",
+          "dark": "icons/save-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.openResults.title%",
+        "command": "sqltools.openResults",
+        "category": "%command.sqltools.openResults.category%",
+        "icon": {
+          "light": "icons/view-light.svg",
+          "dark": "icons/view-dark.svg"
+        }
+      },
+      {
+        "title": "%command.sqltools.attachFileToConnection.title%",
+        "command": "sqltools.attachFileToConnection",
+        "category": "%command.sqltools.attachFileToConnection.category%"
+      },
+      {
+        "title": "%command.sqltools.detachConnectionFromFile.title%",
+        "command": "sqltools.detachConnectionFromFile",
+        "category": "%command.sqltools.detachConnectionFromFile.category%"
+      },
+      {
+        "title": "%command.sqltools.openDocs.title%",
+        "command": "sqltools.openDocs",
+        "category": "%command.sqltools.openDocs.category%"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "sqltools.executeCurrentQuery",
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "when": "editorTextFocus && editorLangId == sql"
+      },
+      {
+        "command": "sqltools.copyTextFromTreeItem",
+        "key": "ctrl+c",
+        "mac": "cmd+c",
+        "when": "focusedView == sqltools-view-connectionExplorer && sideBarFocus"
+      },
+      {
+        "command": "workbench.action.quickOpen",
+        "key": "ctrl+e ctrl+e",
+        "mac": "cmd+e cmd+e",
+        "when": "!config.sqltools.disableChordKeybindings && !(editorTextFocus || editorHasSelection)"
+      },
+      {
+        "command": "sqltools.formatSql",
+        "key": "ctrl+e ctrl+b",
+        "mac": "cmd+e cmd+b",
+        "when": "!config.sqltools.disableChordKeybindings && editorTextFocus && !editorReadonly && editorHasSelection"
+      },
+      {
+        "command": "sqltools.executeQuery",
+        "key": "ctrl+e ctrl+e",
+        "mac": "cmd+e cmd+e",
+        "when": "!config.sqltools.disableChordKeybindings && editorTextFocus && editorHasSelection"
+      },
+      {
+        "command": "sqltools.describeTable",
+        "key": "ctrl+e ctrl+d",
+        "mac": "cmd+e cmd+d",
+        "when": "!config.sqltools.disableChordKeybindings"
+      },
+      {
+        "command": "sqltools.runFromHistory",
+        "key": "ctrl+e ctrl+h",
+        "mac": "cmd+e cmd+h",
+        "when": "!config.sqltools.disableChordKeybindings"
+      },
+      {
+        "command": "sqltools.runFromBookmarks",
+        "key": "ctrl+e ctrl+a",
+        "mac": "cmd+e cmd+a",
+        "when": "!config.sqltools.disableChordKeybindings"
+      },
+      {
+        "command": "sqltools.showRecords",
+        "key": "ctrl+e ctrl+s",
+        "mac": "cmd+e cmd+s",
+        "when": "!config.sqltools.disableChordKeybindings"
+      },
+      {
+        "command": "sqltools.deleteBookmark",
+        "key": "ctrl+e ctrl+r",
+        "mac": "cmd+e cmd+r",
+        "when": "!config.sqltools.disableChordKeybindings"
+      },
+      {
+        "command": "sqltools.bookmarkSelection",
+        "key": "ctrl+e ctrl+q",
+        "mac": "cmd+e q",
+        "when": "!config.sqltools.disableChordKeybindings && editorTextFocus && editorHasSelection"
+      }
+    ],
+    "configuration": {
+      "type": "object",
+      "title": "%contributes.configuration.title%",
+      "properties": {
+        "sqltools.disableReleaseNotifications": {
+          "type": "boolean",
+          "default": false,
+          "description": "%contributes.configuration.properties.sqltools-disableReleaseNotifications.description%"
+        },
+        "sqltools.autoConnectTo": {
+          "type": [
+            "string",
+            "array"
+          ],
+          "default": [],
+          "markdownDescription": "%contributes.configuration.properties.sqltools-autoConnectTo.markdownDescription%",
+          "items": {
+            "type": "string"
+          }
+        },
+        "sqltools.showStatusbar": {
+          "type": "boolean",
+          "default": true,
+          "description": "%contributes.configuration.properties.sqltools-showStatusbar.description%",
+          "deprecationMessage": "Deprecated. Use statusbar context menu option instead."
+        },
+        "sqltools.disableChordKeybindings": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "%contributes.configuration.properties.sqltools-disableChordKeybindings.markdownDescription%"
+        },
+        "sqltools.historySize": {
+          "type": "number",
+          "default": 100,
+          "description": "%contributes.configuration.properties.sqltools-historySize.description%"
+        },
+        "sqltools.completionLanguages": {
+          "type": "array",
+          "default": [
+            "sql"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "%contributes.configuration.properties.sqltools-completionLanguages.markdownDescription%"
+        },
+        "sqltools.formatLanguages": {
+          "type": "array",
+          "default": [
+            "sql"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "%contributes.configuration.properties.sqltools-formatLanguages.markdownDescription%"
+        },
+        "sqltools.codelensLanguages": {
+          "type": "array",
+          "default": [
+            "sql"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "markdownDescription": "%contributes.configuration.properties.sqltools-codelensLanguages.markdownDescription%"
+        },
+        "sqltools.highlightQuery": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%contributes.configuration.properties.sqltools-highlightQuery.markdownDescription%"
+        },
+        "sqltools.format": {
+          "type": "object",
+          "properties": {
+            "reservedWordCase": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "upper",
+                "lower",
+                "null"
+              ],
+              "enumDescriptions": [
+                "Convert to UPPERCASE.",
+                "Convert to lowercase.",
+                "Do not change."
+              ],
+              "default": null,
+              "description": "%contributes.configuration.properties.sqltools-format.properties.reservedWordCase.description%"
+            },
+            "language": {
+              "type": "string",
+              "enum": [
+                "sql",
+                "db2",
+                "n1ql",
+                "pl/sql"
+              ],
+              "default": "sql",
+              "description": "%contributes.configuration.properties.sqltools-format.properties.language.description%"
+            },
+            "linesBetweenQueries": {
+              "type": [
+                "string",
+                "number"
+              ],
+              "enum": [
+                "preserve",
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "enumDescriptions": [
+                "Leave unchanged.",
+                "1 linebreak.",
+                "2 linebreaks.",
+                "3 linebreaks.",
+                "4 linebreaks.",
+                "5 linebreaks."
+              ],
+              "default": 1,
+              "description": "%contributes.configuration.properties.sqltools-format.properties.linesBetweenQueries.description%"
+            }
+          }
+        },
+        "sqltools.queryParams.enableReplace": {
+          "type": "boolean",
+          "default": false,
+          "description": "%contributes.configuration.properties.sqltools-queryParams-enableReplace.description%"
+        },
+        "sqltools.queryParams.regex": {
+          "type": "string",
+          "default": "\\$[\\d]+|\\$\\[([\\d\\w]+)\\]",
+          "description": "%contributes.configuration.properties.sqltools-queryParams-regex.description%",
+          "required": true
+        },
+        "sqltools.connections": {
+          "type": "array",
+          "markdownDescription": "%contributes.configuration.properties.sqltools-connections.markdownDescription%",
+          "default": [],
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.name.description%"
+              },
+              "group": {
+                "type": "string",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.group.description%"
+              },
+              "server": {
+                "type": "string",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.server.description%",
+                "default": "127.0.0.1"
+              },
+              "port": {
+                "type": "number",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.port.description%"
+              },
+              "socketPath": {
+                "type": "string",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.socketPath.description%"
+              },
+              "database": {
+                "type": "string",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.database.description%"
+              },
+              "domain": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.domain.description%"
+              },
+              "username": {
+                "type": "string",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.username.description%"
+              },
+              "password": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.password.description%"
+              },
+              "askForPassword": {
+                "type": "boolean",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.askForPassword.description%",
+                "default": false
+              },
+              "driver": {
+                "type": "string",
+                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.driver.markdownDescription%"
+              },
+              "dialect": {
+                "type": "string",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.dialect.description%",
+                "deprecationMessage": "***DEPRECATED*** Replaced by `driver` property. Use `driver` property instead."
+              },
+              "connectString": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.connectString.description%"
+              },
+              "mssqlOptions": {
+                "type": [
+                  "null",
+                  "object"
+                ],
+                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.mssqlOptions.markdownDescription%",
+                "default": {},
+                "properties": {
+                  "encrypt": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "default": null,
+                    "description": "%contributes.configuration.properties.sqltools-connections.items.properties.mssqlOptions.properties.encrypt.description%"
+                  }
+                }
+              },
+              "mysqlOptions": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.mysqlOptions.description%",
+                "default": {},
+                "properties": {
+                  "authProtocol": {
+                    "type": "string",
+                    "enum": [
+                      "xprotocol",
+                      "default"
+                    ],
+                    "default": "default"
+                  },
+                  "ssl": {
+                    "type": [
+                      "boolean",
+                      "object",
+                      "string",
+                      "null"
+                    ],
+                    "default": null
+                  }
+                }
+              },
+              "pgOptions": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "default": {},
+                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.pgOptions.markdownDescription%",
+                "properties": {
+                  "ssl": {
+                    "type": [
+                      "boolean",
+                      "object",
+                      "null"
+                    ],
+                    "default": null
+                  }
+                }
+              },
+              "oracleOptions": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "default": {},
+                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.oracleOptions.markdownDescription%"
+              },
+              "cqlOptions": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "default": {},
+                "markdownDescription": "%contributes.configuration.properties.sqltools-connections.items.properties.cqlOptions.markdownDescription%"
+              },
+              "connectionTimeout": {
+                "type": "number",
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.connectionTimeout.description%",
+                "default": 15
+              },
+              "previewLimit": {
+                "type": "number",
+                "default": 50,
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.previewLimit.description%"
+              },
+              "icons": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "default": null,
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.icons.description%",
+                "properties": {
+                  "active": {
+                    "type": "string",
+                    "default": null
+                  },
+                  "connected": {
+                    "type": "string",
+                    "default": null
+                  },
+                  "disconnected": {
+                    "type": "string",
+                    "default": null
+                  }
+                }
+              },
+              "variables": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "default": null,
+                "description": "%contributes.configuration.properties.sqltools-connections.items.properties.variables.description%",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "sqltools.results.limit": {
+          "type": "number",
+          "description": "%contributes.configuration.properties.sqltools-results-limit.description%",
+          "default": 50
+        },
+        "sqltools.results.showConsoleOnError": {
+          "type": "boolean",
+          "description": "%contributes.configuration.properties.sqltools-results-showConsoleOnError.description%",
+          "default": true
+        },
+        "sqltools.results.reuseTabs": {
+          "type": "string",
+          "description": "%contributes.configuration.properties.sqltools-results-reuseTabs.description%",
+          "default": "never",
+          "enum": [
+            "never",
+            "connection"
+          ],
+          "enumDescriptions": [
+            "Every request creates a new tab.",
+            "There is a single tab for each connection."
+          ]
+        },
+        "sqltools.results.location": {
+          "type": [
+            "string"
+          ],
+          "default": "next",
+          "enum": [
+            "none",
+            "next",
+            "current",
+            "end",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9"
+          ],
+          "enumDescriptions": [
+            "Do not open a results tab.",
+            "New group if nothing open. Second group if currently active text editor is in first group. Otherwise third group.",
+            "Current active group.",
+            "The third group.",
+            "First group.",
+            "Second group.",
+            "Third group.",
+            "Fourth group.",
+            "Fifth group.",
+            "Sixth group.",
+            "Seventh group.",
+            "Eighth group.",
+            "Ninth group."
+          ],
+          "markdownDescription": "%contributes.configuration.properties.sqltools-results-location.markdownDescription%"
+        },
+        "sqltools.results.customization": {
+          "type": "object",
+          "description": "%contributes.configuration.properties.sqltools-results-customization.description%",
+          "default": {},
+          "properties": {
+            "font-family": {
+              "type": "string"
+            },
+            "font-size": {
+              "type": "string"
+            },
+            "table-cell-padding": {
+              "type": "string",
+              "default": "2px 4px"
+            }
+          }
+        },
+        "sqltools.tableTreeItemsExpanded": {
+          "type": "boolean",
+          "default": false,
+          "description": "%contributes.configuration.properties.sqltools-tableTreeItemsExpanded.description%"
+        },
+        "sqltools.defaultExportType": {
+          "type": "string",
+          "enum": [
+            "prompt",
+            "csv",
+            "json"
+          ],
+          "default": "prompt",
+          "description": "%contributes.configuration.properties.sqltools-defaultExportType.description%"
+        },
+        "sqltools.defaultOpenType": {
+          "type": "string",
+          "enum": [
+            "prompt",
+            "csv",
+            "json"
+          ],
+          "default": "prompt",
+          "description": "%contributes.configuration.properties.sqltools-defaultOpenType.description%"
+        },
+        "sqltools.csvExport.delimiter": {
+          "type": "string",
+          "minLength": 1,
+          "default": ",",
+          "description": "%contributes.configuration.properties.sqltools-csvExport-delimiter.description%"
+        },
+        "sqltools.csvExport.header": {
+          "type": "boolean",
+          "default": true,
+          "description": "%contributes.configuration.properties.sqltools-csvExport-header.description%"
+        },
+        "sqltools.csvExport.quote": {
+          "type": "string",
+          "default": "\"",
+          "description": "%contributes.configuration.properties.sqltools-csvExport-quote.description%"
+        },
+        "sqltools.csvExport.quoted": {
+          "type": "boolean",
+          "default": false,
+          "description": "%contributes.configuration.properties.sqltools-csvExport-quoted.description%"
+        },
+        "sqltools.csvExport.quoted_empty": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "%contributes.configuration.properties.sqltools-csvExport-quoted-empty.markdownDescription%"
+        },
+        "sqltools.csvExport.quoted_string": {
+          "type": "boolean",
+          "default": true,
+          "description": "%contributes.configuration.properties.sqltools-csvExport-quoted-string.description%"
+        },
+        "sqltools.csvExport.record_delimiter": {
+          "type": "string",
+          "minLength": 1,
+          "default": "unix",
+          "markdownDescription": "%contributes.configuration.properties.sqltools-csvExport-record-delimiter.markdownDescription%"
+        },
+        "sqltools.useNodeRuntime": {
+          "type": [
+            "null",
+            "boolean",
+            "string"
+          ],
+          "default": false,
+          "description": "%contributes.configuration.properties.sqltools-useNodeRuntime.description%"
+        },
+        "sqltools.disableNodeDetectNotifications": {
+          "type": "boolean",
+          "default": false,
+          "description": "%contributes.configuration.properties.sqltools-disableNodeDetectNotifications.description%"
+        },
+        "sqltools.languageServerEnv": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "%contributes.configuration.properties.sqltools-languageServerEnv.markdownDescription%"
+        },
+        "sqltools.sortColumns": {
+          "type": [
+            "null",
+            "string"
+          ],
+          "enum": [
+            "name",
+            "ordinalnumber"
+          ],
+          "default": "name",
+          "description": "%contributes.configuration.properties.sqltools-sortColumns.description%"
+        },
+        "sqltools.flattenGroupsIfOne": {
+          "type": "boolean",
+          "default": false,
+          "description": "%contributes.configuration.properties.sqltools-flattenGroupsIfOne.description%"
+        },
+        "sqltools.autoOpenSessionFiles": {
+          "type": "boolean",
+          "default": true,
+          "description": "%contributes.configuration.properties.sqltools-autoOpenSessionFiles.description%"
+        },
+        "sqltools.sessionFilesFolder": {
+          "type": "string",
+          "default": "",
+          "description": "%contributes.configuration.properties.sqltools-sessionFilesFolder.description%"
+        },
+        "sqltools.dependencyManager": {
+          "type": "object",
+          "description": "%contributes.configuration.properties.sqltools-dependencyManager.description%",
+          "default": {
+            "packageManager": "npm",
+            "installArgs": [
+              "install"
+            ],
+            "runScriptArgs": [
+              "run"
+            ],
+            "autoAccept": false
+          },
+          "properties": {
+            "packageManager": {
+              "type": "string",
+              "markdownDescription": "%contributes.configuration.properties.sqltools-dependencyManager.properties.packageManager.markdownDescription%",
+              "default": "npm"
+            },
+            "installArgs": {
+              "type": "array",
+              "markdownDescription": "%contributes.configuration.properties.sqltools-dependencyManager.properties.installArgs.markdownDescription%",
+              "default": [
+                "install"
+              ]
+            },
+            "runScriptArgs": {
+              "type": "array",
+              "description": "%contributes.configuration.properties.sqltools-dependencyManager.properties.runScriptArgs.description%",
+              "default": [
+                "run"
+              ]
+            },
+            "autoAccept": {
+              "type": "boolean",
+              "default": false,
+              "description": "%contributes.configuration.properties.sqltools-dependencyManager.properties.autoAccept.description%"
+            }
+          }
+        },
+        "sqltools.connectionExplorer.groupConnected": {
+          "type": "boolean",
+          "description": "%contributes.configuration.properties.sqltools-connectionExplorer-groupConnected.description%",
+          "default": false
+        }
+      }
+    },
+    "views": {
+      "sqltoolsActivityBarContainer": [
+        {
+          "id": "sqltoolsViewConnectionExplorer",
+          "name": "%view.sqltoolsViewConnectionExplorer.name%"
+        },
+        {
+          "id": "sqltoolsViewBookmarksExplorer",
+          "name": "%view.sqltoolsViewBookmarksExplorer.name%"
+        },
+        {
+          "id": "sqltoolsViewHistoryExplorer",
+          "name": "%view.sqltoolsViewHistoryExplorer.name%"
+        }
+      ],
+      "sqltoolsPanelContainer": [
+        {
+          "id": "sqltoolsViewConsoleMessages",
+          "name": "%view.sqltoolsViewConsoleMessages.name%",
+          "when": "sqltools.consoleMessages.active"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sqltoolsActivityBarContainer",
+          "icon": "icons/sqltools-sidebar.svg",
+          "title": "%viewContainer.sqltoolsActivityBarContainer.title%"
+        }
+      ],
+      "panel": [
+        {
+          "id": "sqltoolsPanelContainer",
+          "icon": "icons/sqltools-sidebar.svg",
+          "title": "%viewContainer.sqltoolsPanelContainer.title%"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "sqltoolsViewConnectionExplorer",
+        "contents": "%viewsWelcome.sqltoolsViewConnectionExplorer.contents%"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "sqltools.insertText",
+          "when": "false"
+        },
+        {
+          "command": "sqltools.copyTextFromTreeItem",
+          "when": "false"
+        },
+        {
+          "command": "sqltools.copyTextFromConsoleMessages",
+          "when": "false"
+        },
+        {
+          "command": "sqltools.refreshTree",
+          "when": "false"
+        },
+        {
+          "command": "sqltools.generateInsertQuery",
+          "when": "false"
+        },
+        {
+          "command": "sqltools.generateDefinitionQuery",
+          "when": "false"
+        },
+        {
+          "command": "sqltools.attachFileToConnection",
+          "when": "!sqltools.file.connectionAttached && editorLangId == sql"
+        },
+        {
+          "command": "sqltools.detachConnectionFromFile",
+          "when": "sqltools.file.connectionAttached && editorLangId == sql"
+        },
+        {
+          "command": "sqltools.saveResults",
+          "when": "sqltools.Results.active"
+        },
+        {
+          "command": "sqltools.openResults",
+          "when": "sqltools.Results.active"
+        },
+        {
+          "command": "sqltools.formatSql",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "sqltools.executeQuery",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "sqltools.bookmarkSelection",
+          "when": "editorHasSelection"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "sqltools.openAddConnectionScreen",
+          "when": "view == sqltoolsViewConnectionExplorer",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sqltools.newSqlFile",
+          "when": "view == sqltoolsViewConnectionExplorer",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sqltools.refreshTree",
+          "when": "view == sqltoolsViewConnectionExplorer",
+          "group": "navigation@3"
+        },
+        {
+          "command": "sqltools.clearBookmarks",
+          "when": "view == sqltoolsViewBookmarksExplorer",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sqltools.bookmarkSelection",
+          "when": "view == sqltoolsViewBookmarksExplorer",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sqltools.clearHistory",
+          "when": "view == sqltoolsViewHistoryExplorer",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "sqltools.selectConnection",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem == connection",
+          "group": "navigation@0"
+        },
+        {
+          "command": "sqltools.closeConnection",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem == connectedConnection",
+          "group": "navigation@0"
+        },
+        {
+          "command": "sqltools.refreshTree",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem == connectedConnection",
+          "group": "navigation@0"
+        },
+        {
+          "command": "sqltools.openEditConnectionScreen",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^(connection|connectedConnection)$/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sqltools.openSettings",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^(connection|connectedConnection)$/",
+          "group": "sqltools.dbExplorer.edit@0"
+        },
+        {
+          "command": "sqltools.deleteConnection",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^(connection|connectedConnection)$/",
+          "group": "sqltools.dbExplorer@0"
+        },
+        {
+          "command": "sqltools.showRecords",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView)$/",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sqltools.describeTable",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view)$/",
+          "group": "navigation@2"
+        },
+        {
+          "command": "sqltools.generateInsertQuery",
+          "when": "!editorReadonly && view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view)$/",
+          "group": "navigation@3"
+        },
+        {
+          "command": "sqltools.generateDefinitionQuery",
+          "when": "!editorReadonly && view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView|function|procedure|index|trigger)$/",
+          "group": "navigation@4"
+        },
+        {
+          "command": "sqltools.insertText",
+          "when": "!editorReadonly && view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(.+)/",
+          "group": "sqltools.connectionExplorer.edit@0"
+        },
+        {
+          "command": "sqltools.copyTextFromTreeItem",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(.+)/",
+          "group": "sqltools.connectionExplorer.edit@1"
+        },
+        {
+          "command": "sqltools.copyTextFromConsoleMessages",
+          "when": "view == sqltoolsViewConsoleMessages",
+          "group": "sqltools.consoleMessages.edit@1"
+        },
+        {
+          "command": "sqltools.selectConnection",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem == connection",
+          "group": "inline@0"
+        },
+        {
+          "command": "sqltools.closeConnection",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem == connectedConnection",
+          "group": "inline@0"
+        },
+        {
+          "command": "sqltools.generateInsertQuery",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view)$/",
+          "group": "inline@0"
+        },
+        {
+          "command": "sqltools.generateDefinitionQuery",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView|function|procedure|index|trigger)$/",
+          "group": "inline@0"
+        },
+        {
+          "command": "sqltools.showRecords",
+          "when": "view == sqltoolsViewConnectionExplorer && viewItem =~ /^connection\\.(table|view|materializedView)$/",
+          "group": "inline@1"
+        },
+        {
+          "command": "sqltools.editHistory",
+          "when": "view == sqltoolsViewHistoryExplorer && viewItem == history.item",
+          "group": "inline@0"
+        },
+        {
+          "command": "sqltools.runFromHistory",
+          "when": "view == sqltoolsViewHistoryExplorer && viewItem == history.item",
+          "group": "inline@0"
+        },
+        {
+          "command": "sqltools.runFromHistory",
+          "when": "view == sqltoolsViewHistoryExplorer && viewItem == history.item",
+          "group": "navigation@0"
+        },
+        {
+          "command": "sqltools.editHistory",
+          "when": "view == sqltoolsViewBookmarksExplorer && viewItem == history.item",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sqltools.runFromBookmarks",
+          "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
+          "group": "inline@1"
+        },
+        {
+          "command": "sqltools.editBookmark",
+          "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
+          "group": "inline@0"
+        },
+        {
+          "command": "sqltools.runFromBookmarks",
+          "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
+          "group": "navigation@0"
+        },
+        {
+          "command": "sqltools.editBookmark",
+          "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sqltools.deleteBookmark",
+          "when": "view == sqltoolsViewBookmarksExplorer && viewItem == bookmark.item",
+          "group": "sqltools.bmExplorer@0"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "sqltools.saveResults",
+          "group": "navigation",
+          "when": "sqltools.Results.active"
+        },
+        {
+          "command": "sqltools.openResults",
+          "group": "navigation",
+          "when": "sqltools.Results.active"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "sqltools.attachFileToConnection",
+          "group": "sqltools@0",
+          "when": "!sqltools.file.connectionAttached && editorLangId == sql"
+        },
+        {
+          "command": "sqltools.detachConnectionFromFile",
+          "group": "sqltools@0",
+          "when": "sqltools.file.connectionAttached && editorLangId == sql"
+        },
+        {
+          "command": "sqltools.formatSql",
+          "group": "sqltools@2",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "sqltools.executeQuery",
+          "group": "sqltools@01",
+          "when": "editorHasSelection"
+        },
+        {
+          "command": "sqltools.bookmarkSelection",
+          "group": "sqltools@3",
+          "when": "editorHasSelection"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "sqltools.attachFileToConnection",
+          "group": "sqltools@0",
+          "when": "resourceLangId == sql"
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@babel/cli": "^7.5.5",
+    "@types/command-exists": "^1.2.0",
+    "@types/jest": "^24.0.11",
+    "@types/lodash": "^4.14.123",
+    "@types/vscode": "^1.72.0",
+    "cross-env": "^7.0.2",
+    "jest": "^26.6.3",
+    "jest-cli": "^26.6.3",
+    "lodash": "^4.18.1",
+    "ts-jest": "^26.5.4",
+    "typescript": "~4.8.3",
+    "vscode-test": "^1.5.1"
+  },
+  "dependencies": {
+    "@sqltools/log": "*",
+    "@sqltools/plugins": "*",
+    "@sqltools/util": "*",
+    "command-exists": "1.2.9",
+    "vscode-languageclient": "6.1.3"
+  },
+  "scripts": {
+    "test:tsc": "tsc --noEmit -p ./tsconfig.json --skipLibCheck"
+  }
 }

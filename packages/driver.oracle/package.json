@@ -2,7 +2,7 @@
   "name": "sqltools-driver-oracle",
   "displayName": "SQLTools Oracle (Hello-DaTang)",
   "description": "SQLTools Oracle driver maintained in the Hello-DaTang fork",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "engines": {
     "vscode": "^1.78.0"
   },

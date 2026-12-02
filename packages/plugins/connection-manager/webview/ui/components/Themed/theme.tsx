@@ -7,6 +7,11 @@ export const defaultColors = {
 }
 
 const theme = createTheme({
+  typography: {
+    fontFamily: 'var(--vscode-font-family, sans-serif)',
+    fontWeightRegular: 400,
+    fontWeightMedium: 500,
+  },
   palette: {
     background: {
       default: defaultColors.backgroundColor,
@@ -14,6 +19,8 @@ const theme = createTheme({
     },
   },
   overrides: {
+    MuiTypography: { root: { fontSize: 'var(--vscode-font-size, 13px)' } },
+    MuiButton: { root: { fontSize: 'var(--vscode-font-size, 13px)', textTransform: 'none' } },
     MuiPaper: {
       root: {
         borderCollapse: 'collapse',
@@ -90,6 +97,8 @@ const theme = createTheme({
     MuiTab: {
       root: {
         minHeight: MuiTabHeight,
+        fontSize: 'var(--vscode-font-size, 13px)',
+        textTransform: 'none',
       },
       textColorPrimary: {
         color: 'var(--vscode-tab-inactiveForeground)',
@@ -114,12 +123,13 @@ const theme = createTheme({
         padding: 'var(--sqltool-table-cell-padding, 2px 4px) !important',
         fontWeight: 'normal',
         fontSize: 'inherit',
+        fontFamily: 'var(--vscode-font-family, sans-serif)',
       },
       body: {
         color: 'inherit',
         border: '1px solid var(--vscode-input-border)',
         '&.syntax': {
-          fontFamily: 'var(--vscode-editor-font-family, var(--font-family))',
+          fontFamily: 'var(--vscode-editor-font-family, monospace)',
           height: '300px',
           overflow: 'auto',
         },

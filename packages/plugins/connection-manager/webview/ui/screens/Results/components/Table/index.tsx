@@ -1,4 +1,5 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import { t, isChinese } from '../../../../lib/i18n';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Paper from '@material-ui/core/Paper';
 import {
   SortingState,
@@ -9,7 +10,6 @@ import {
   PagingState,
   CustomPaging,
   PagingStateProps,
-  SelectionState,
   TableColumnResizingProps,
   Filter,
 } from '@devexpress/dx-react-grid';
@@ -21,7 +21,6 @@ import {
   TableFilterRow,
   TableColumnResizing,
   PagingPanel,
-  TableSelection,
 } from '@devexpress/dx-react-grid-material-ui';
 import { availableFilterOperations, MenuActions } from '../../constants';
 import TableFilterRowCell from './TableFilterRowCell';
@@ -30,23 +29,53 @@ import FilterIcon from './FilterIcon';
 import TableCell from './TableCell';
 import computeColumnWidths from './computeColumnWidths';
 import sendMessage from '../../../../lib/messages';
-import TableRow from './TableRow';
+import { CellSelection, SelectedCell } from './CellSelection';
 import { UIAction } from '../../../Settings/actions';
 import { filterPredicate } from '../../lib/filterPredicate';
 import SortLabel from './SortLabel';
 import { toRegEx, clipboardInsert } from '../../../../lib/utils';
 import GridRoot from './GridRoot';
 import QueryError from '../QueryError';
+import FooterActions from '../FooterActions';
 import { MenuProvider } from '../../context/MenuContext';
 import useCurrentResult from '../../hooks/useCurrentResult';
 import useContextAction from '../../hooks/useContextAction';
 
+// Menu action IDs remain in English; only displayed labels are localized.
+const menuLabels: Record<string, string> = {
+  [MenuActions.EditCellOption]: '编辑单元格',
+  [MenuActions.FilterByValueOption]: '按 {contextAction} 筛选',
+  [MenuActions.ReRunQueryOption]: '重新执行此查询',
+  [MenuActions.ClearSelection]: '清除选择',
+  [MenuActions.ClearFiltersOption]: '清除全部筛选',
+  [MenuActions.CopyCellOption]: '复制 {contextAction}',
+  [MenuActions.CopyRowOption]: '复制此行 (JSON)',
+  [MenuActions.SaveCSVOption]: '将结果保存为 CSV',
+  [MenuActions.SaveJSONOption]: '将结果保存为 JSON',
+  [MenuActions.OpenEditorWithValueOption]: '在编辑器中打开 {contextAction}',
+  [MenuActions.OpenEditorWithRowOption]: '在编辑器中打开此行 (JSON)',
+};
+const menuLabel = (action: MenuActions) => t(action, menuLabels[action] || action);
+
 const Table = ({ setContextState }) => {
   const [filters, setFilters] = useState<(Filter & { regex?: RegExp })[]>([]);
-  const [selection, setSelection] = useState<Array<number | string>>([]);
+  const [selected, select] = useState<SelectedCell | null>(null);
   const { exportResults, reRunQuery } = useContextAction();
   const { result } = useCurrentResult();
   const { results: rows = [], cols = [], error, messages = [], page, pageSize, total, queryType, queryParams, requestId } = result || {};
+
+  useEffect(() => { select(null); }, [result?.resultId]);
+
+  const canEdit = (column: string) => !!result?.editableColumns?.includes(column);
+  const editCell = (rowId: string | number, column: string) => {
+    const rowIndex = Number(rowId);
+    if (!canEdit(column) || !rows[rowIndex] || !result) return;
+    sendMessage(UIAction.CALL, { command: `${process.env.EXT_NAMESPACE}.editTableCell`, args: [{
+      connId: result.connId, requestId: result.requestId, resultId: result.resultId,
+      rowIndex, column, value: rows[rowIndex][column],
+      tableName: [result.queryParams?.schema, result.queryParams?.label].filter(Boolean).join('.'),
+    }] });
+  };
 
   const columnExtensions = useMemo(() => cols.map(columnName => ({ columnName, predicate: filterPredicate })), [cols]);
 
@@ -61,7 +90,7 @@ const Table = ({ setContextState }) => {
     setContextState({ loading: true });
     sendMessage(UIAction.CALL, {
       command: `${process.env.EXT_NAMESPACE}.${queryType}`,
-      args: [queryParams, { page, pageSize: pageSize ?? 50, requestId }],
+      args: [queryParams, { page, pageSize: pageSize ?? 50, requestId, connId: result?.connId }],
     });
   };
 
@@ -74,11 +103,9 @@ const Table = ({ setContextState }) => {
     setFilters(newFilters);
   }, [setFilters]);
 
-  const onMenuOpen = useCallback(({ rowindex }) => {
-    rowindex = Number(rowindex);
-    if (isNaN(rowindex) || rowindex < 0) return;
-    setSelection(selection.includes(rowindex) ? selection : (rowindex >= 0 ? [rowindex] : []));
-  }, [JSON.stringify(selection)]);
+  const onMenuOpen = useCallback(({ rowindex, colname }) => {
+    if (rowindex !== undefined && colname !== undefined) select({ rowId: Number(rowindex), column: colname });
+  }, []);
 
   const defaultColumnWidths = useMemo(() => computeColumnWidths(cols ?? [], rows ?? []), [...cols, rows && rows.length]);
   const [columnWidthOverrides, setColumnWidthOverrides] = useState<Record<string, string | number>>({});
@@ -102,10 +129,11 @@ const Table = ({ setContextState }) => {
 
   const onMenuSelect = useCallback((choice: string, { rowindex, colname }) => {
     rowindex = Number(rowindex);
-    let selectedRows: any[] | any = selection.map(index => rows[index]);
-    selectedRows = selectedRows.length === 1 ? selectedRows[0] : selectedRows;
+    const selectedRows = rows[rowindex];
     const cellValue = (rows[rowindex] ?? {})[colname];
     switch (choice) {
+      case MenuActions.EditCellOption:
+        return editCell(rowindex, colname);
       case MenuActions.FilterByValueOption:
         const newFilters = [...filters];
         const filterIndex = newFilters.findIndex(filter => filter.columnName === colname);
@@ -116,14 +144,14 @@ const Table = ({ setContextState }) => {
           value: cellValue,
         });
         setFilters(newFilters);
-        return setSelection([]);
+        return select(null);
       case MenuActions.CopyCellOption:
       case MenuActions.CopyRowOption:
         return clipboardInsert(choice === MenuActions.CopyCellOption ? cellValue : selectedRows);
       case MenuActions.ClearFiltersOption:
         setFilters([]);
       case MenuActions.ClearSelection:
-        return setSelection([]);
+        return select(null);
       case MenuActions.OpenEditorWithValueOption:
       case MenuActions.OpenEditorWithRowOption:
         return sendMessage(UIAction.CALL, {
@@ -135,7 +163,7 @@ const Table = ({ setContextState }) => {
       case MenuActions.SaveJSONOption:
         return menuActions[choice](choice);
     }
-  }, [JSON.stringify(selection), JSON.stringify(filters), rows, rows.length]);
+  }, [selected, JSON.stringify(filters), rows, rows.length, result?.resultId]);
 
   const getMenuOptions = useCallback(({ colname, rowindex }) => {
     rowindex = Number(rowindex);
@@ -143,34 +171,33 @@ const Table = ({ setContextState }) => {
     const cellOptions = [];
     const filterOptions = [];
     const queryOptions = [MenuActions.ReRunQueryOption];
-    const newSelection = selection.includes(rowindex) ? selection : (rowindex >= 0 ? [rowindex] : []);
-    const isMultiSelection = newSelection.length > 1;
     const rowOptions = row ? [
       MenuActions.CopyRowOption,
       MenuActions.OpenEditorWithRowOption,
     ] : [];
-    const resultOptions = newSelection.length > 0 ? [
+    const resultOptions = row ? [
       MenuActions.SaveCSVOption,
       MenuActions.SaveJSONOption,
     ] : [];
 
     if (row) {
+      if (canEdit(colname)) cellOptions.push(MenuActions.EditCellOption);
       let cellValue = row[colname];
       const cellValueIsObject = cellValue && (Array.isArray(cellValue) ?? cellValue.toString() === '[object Object]');
-      const replaceString = cellValueIsObject ? 'Cell Value' : `'${cellValue}'`;
+      const replaceString = cellValueIsObject ? t('Cell Value', '单元格值') : `'${cellValue}'`;
       if (typeof cellValue !== 'undefined' && !cellValueIsObject) {
         cellOptions.push({
-          label: MenuActions.FilterByValueOption.replace('{contextAction}', replaceString),
+          label: menuLabel(MenuActions.FilterByValueOption).replace('{contextAction}', replaceString),
           value: MenuActions.FilterByValueOption,
         });
       }
       cellOptions.push(
         {
-          label: MenuActions.CopyCellOption.replace('{contextAction}', replaceString),
+          label: menuLabel(MenuActions.CopyCellOption).replace('{contextAction}', replaceString),
           value: MenuActions.CopyCellOption,
         },
         {
-          label: MenuActions.OpenEditorWithValueOption.replace('{contextAction}', replaceString),
+          label: menuLabel(MenuActions.OpenEditorWithValueOption).replace('{contextAction}', replaceString),
           value: MenuActions.OpenEditorWithValueOption,
         },
       );
@@ -178,7 +205,7 @@ const Table = ({ setContextState }) => {
     if (filters.length > 0) {
       filterOptions.push(MenuActions.ClearFiltersOption);
     }
-    if (isMultiSelection) {
+    if (selected) {
       filterOptions.push(MenuActions.ClearSelection);
     }
 
@@ -205,8 +232,8 @@ const Table = ({ setContextState }) => {
     if (options[options.length - 1] === MenuActions.Divider) {
       options.pop()
     }
-    return options;
-  }, [JSON.stringify(selection), JSON.stringify(filters), rows, rows.length]);
+    return options.map(option => typeof option === 'string' && option !== MenuActions.Divider ? { value: option, label: menuLabel(option as MenuActions) } : option);
+  }, [selected, JSON.stringify(filters), rows, rows.length]);
 
   let pagingProps: PagingStateProps = {};
   if (typeof page === 'number') {
@@ -220,8 +247,10 @@ const Table = ({ setContextState }) => {
     };
   }
   if (!result) return null;
+  if (result.section === 'ddl' && !error) return <Paper square elevation={0} className="result" style={{ flexDirection: 'column', overflow: 'hidden' }}><pre style={{ flex: 1, overflow: 'auto', whiteSpace: 'pre', userSelect: 'text' }}>{rows[0]?.DDL || t('DDL unavailable', 'DDL 不可用')}</pre><FooterActions /></Paper>;
 
   return (
+    <CellSelection.Provider value={{ selected, select, canEdit, editCell }}>
     <MenuProvider
       onOpen={onMenuOpen}
       getOptions={getMenuOptions}
@@ -237,26 +266,20 @@ const Table = ({ setContextState }) => {
           <IntegratedFiltering columnExtensions={columnExtensions} />
           <PagingState pageSize={pageSize ?? 50} {...pagingProps} />
           <CustomPaging totalCount={total ?? rows.length} />
-          <SelectionState selection={selection} onSelectionChange={setSelection} />
-          <VirtualTable cellComponent={TableCell} />
+          <VirtualTable estimatedRowHeight={28} cellComponent={TableCell} messages={{ noData: t('No data', '没有数据') }} />
           <TableColumnResizing columnWidths={columnWidths} onColumnWidthsChange={updateWidths} />
           <TableHeaderRow showSortingControls sortLabelComponent={SortLabel} />
-          <TableSelection
-            selectByRowClick
-            highlightRow
-            showSelectionColumn={false}
-            rowComponent={TableRow.Selected}
-          />
           <TableFilterRow
             cellComponent={TableFilterRowCell}
             showFilterSelector
             iconComponent={FilterIcon}
-            messages={{ regex: 'RegEx' } as any}
+            messages={(isChinese() ? { regex: '正则表达式', contains: '包含', equal: '等于', notEqual: '不等于', startsWith: '开头为', endsWith: '结尾为', greaterThan: '大于', greaterThanOrEqual: '大于或等于', lessThan: '小于', lessThanOrEqual: '小于或等于' } : { regex: 'RegEx' }) as any}
           />
-          {<PagingPanel containerComponent={PagingPanelContainer(showPagination)} />}
+          {<PagingPanel containerComponent={PagingPanelContainer(showPagination)} messages={{ info: ({ from, to, count }) => count === 0 ? t('0 records', '共 0 条记录') : t(`${from} to ${to} of ${count}`, `第 ${from}–${to} 条，共 ${count} 条`), rowsPerPage: t('Rows per page:', '每页行数：') }} />}
         </Grid>}
       </Paper>
     </MenuProvider>
+    </CellSelection.Provider>
   );
 }
 

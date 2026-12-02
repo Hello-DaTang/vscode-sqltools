@@ -1,0 +1,247 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "definitions": {
+    "database": {
+      "title": "服务名或 SID",
+      "type": "string",
+      "minLength": 1
+    },
+    "username": {
+      "title": "用户名",
+      "type": "string",
+      "minLength": 1
+    },
+    "usePassword": {
+      "title": "密码方式",
+      "type": "string",
+      "enum": [
+        "Ask on connect",
+        "Use empty password",
+        "Save password"
+      ],
+      "default": "Ask on connect",
+      "enumNames": [
+        "连接时询问",
+        "使用空密码",
+        "保存密码"
+      ]
+    },
+    "password": {
+      "title": "密码",
+      "type": "string",
+      "minLength": 1
+    },
+    "connectString": {
+      "title": "连接字符串",
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "properties": {
+    "connectionMethod": {
+      "title": "连接方式",
+      "type": "string",
+      "minLength": 1,
+      "enum": [
+        "Server and Port",
+        "SID",
+        "Connection String"
+      ],
+      "default": "Server and Port",
+      "enumNames": [
+        "服务名（主机和端口）",
+        "SID（主机和端口）",
+        "连接字符串"
+      ]
+    },
+    "oracleOptions": {
+      "title": "Oracle 驱动选项",
+      "type": "object",
+      "properties": {
+        "autoCommit": {
+          "type": "boolean",
+          "default": false,
+          "title": "自动提交"
+        },
+        "lowerCase": {
+          "type": "boolean",
+          "default": false,
+          "title": "自动补全使用小写"
+        },
+        "thickMode": {
+          "type": "boolean",
+          "default": false,
+          "title": "使用 Thick 模式"
+        },
+        "limitPrefetchRows": {
+          "type": "boolean",
+          "default": false,
+          "title": "限制预取行数"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "connectionMethod": {
+      "oneOf": [
+        {
+          "properties": {
+            "connectionMethod": {
+              "enum": [
+                "Server and Port"
+              ]
+            },
+            "server": {
+              "title": "服务器地址",
+              "type": "string",
+              "minLength": 1,
+              "default": "localhost"
+            },
+            "port": {
+              "title": "端口",
+              "minimum": 1,
+              "default": 1521,
+              "type": "integer"
+            },
+            "database": {
+              "title": "服务名 (Service Name)",
+              "type": "string",
+              "minLength": 1
+            },
+            "username": {
+              "$ref": "#/definitions/username"
+            },
+            "usePassword": {
+              "$ref": "#/definitions/usePassword"
+            }
+          },
+          "required": [
+            "server",
+            "port",
+            "database",
+            "username"
+          ]
+        },
+        {
+          "properties": {
+            "connectionMethod": {
+              "enum": [
+                "SID"
+              ]
+            },
+            "server": {
+              "title": "服务器地址",
+              "type": "string",
+              "minLength": 1,
+              "default": "localhost"
+            },
+            "port": {
+              "title": "端口",
+              "minimum": 1,
+              "default": 1521,
+              "type": "integer"
+            },
+            "database": {
+              "title": "SID",
+              "type": "string",
+              "minLength": 1
+            },
+            "username": {
+              "$ref": "#/definitions/username"
+            },
+            "usePassword": {
+              "$ref": "#/definitions/usePassword"
+            }
+          },
+          "required": [
+            "server",
+            "port",
+            "database",
+            "username"
+          ]
+        },
+        {
+          "properties": {
+            "connectionMethod": {
+              "enum": [
+                "Connection String"
+              ],
+              "enumNames": [
+                "连接字符串"
+              ]
+            },
+            "username": {
+              "$ref": "#/definitions/username"
+            },
+            "usePassword": {
+              "$ref": "#/definitions/usePassword"
+            },
+            "connectString": {
+              "title": "连接字符串",
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "username",
+            "connectString"
+          ]
+        }
+      ]
+    },
+    "usePassword": {
+      "oneOf": [
+        {
+          "properties": {
+            "usePassword": {
+              "enum": [
+                "Ask on connect"
+              ],
+              "enumNames": [
+                "连接时询问"
+              ]
+            },
+            "askForPassword": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        {
+          "properties": {
+            "usePassword": {
+              "enum": [
+                "Use empty password"
+              ],
+              "enumNames": [
+                "使用空密码"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "usePassword": {
+              "enum": [
+                "Save password"
+              ],
+              "enumNames": [
+                "保存密码"
+              ]
+            },
+            "password": {
+              "$ref": "#/definitions/password"
+            }
+          },
+          "required": [
+            "password"
+          ]
+        }
+      ]
+    }
+  },
+  "required": [
+    "connectionMethod"
+  ]
+}

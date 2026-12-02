@@ -103,3 +103,8 @@ export interface ProgressNotificationCompleteParams {
   id: string;
 };
 export const ProgressNotificationComplete = new NotificationType<ProgressNotificationCompleteParams, void>(`${EXT_NAMESPACE}/window/progress/complete`);
+
+export const EditCellRequest = new RequestType<
+  { connId: string; requestId: string; resultId: string; rowIndex: number; column: string; value: string | null },
+  NSDatabase.IResult[], Error, void
+>('connection/EditCellRequest');

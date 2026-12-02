@@ -1,3 +1,4 @@
+import { t } from '../../../../lib/i18n';
 import React from 'react';
 import styles from './styles.m.scss';
 import Button from '../../../../components/Button';
@@ -8,10 +9,10 @@ const FooterActions = () => {
   const { openResults, reRunQuery, exportResults } = useContextAction();
   return (
     <footer className={styles.footer}>
-      <Button onClick={openMessagesConsole}>Console</Button>
-      <Button onClick={reRunQuery}>Re-Run Query</Button>
-      <Button onClick={exportResults}>Export</Button>
-      <Button onClick={openResults}>Open</Button>
+      <Button onClick={openMessagesConsole}>{t('Console', '控制台')}</Button>
+      <Button onClick={reRunQuery}>{t('Re-Run Query', '重新执行查询')}</Button>
+      <Button onClick={exportResults}>{t('Export', '导出')}</Button>
+      <Button onClick={openResults}>{t('Open', '打开')}</Button>
     </footer>
   );
 };

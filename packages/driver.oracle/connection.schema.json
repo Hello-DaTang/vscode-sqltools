@@ -40,9 +40,15 @@
       "minLength": 1,
       "enum": [
         "Server and Port",
+        "SID",
         "Connection String"
       ],
-      "default": "Server and Port"
+      "default": "Server and Port",
+      "enumNames": [
+        "Service Name (server and port)",
+        "SID (server and port)",
+        "Connection String"
+      ]
     },
     "oracleOptions": {
       "title": "Oracle driver specific options",
@@ -67,15 +73,6 @@
           "type": "boolean",
           "default": false,
           "title": "limit prefetch rows"
-        },
-        "connectType": {
-          "type": "string",
-          "title": "Database identifier type",
-          "enum": [
-            "serviceName",
-            "sid"
-          ],
-          "default": "serviceName"
         }
       }
     }
@@ -103,7 +100,9 @@
               "type": "integer"
             },
             "database": {
-              "$ref": "#/definitions/database"
+              "title": "Service Name",
+              "type": "string",
+              "minLength": 1
             },
             "username": {
               "$ref": "#/definitions/username"
@@ -113,6 +112,46 @@
             }
           },
           "required": [
+            "server",
+            "port",
+            "database",
+            "username"
+          ]
+        },
+        {
+          "properties": {
+            "connectionMethod": {
+              "enum": [
+                "SID"
+              ]
+            },
+            "server": {
+              "title": "Server Address",
+              "type": "string",
+              "minLength": 1,
+              "default": "localhost"
+            },
+            "port": {
+              "title": "Port",
+              "minimum": 1,
+              "default": 1521,
+              "type": "integer"
+            },
+            "database": {
+              "title": "SID",
+              "type": "string",
+              "minLength": 1
+            },
+            "username": {
+              "$ref": "#/definitions/username"
+            },
+            "usePassword": {
+              "$ref": "#/definitions/usePassword"
+            }
+          },
+          "required": [
+            "server",
+            "port",
             "database",
             "username"
           ]

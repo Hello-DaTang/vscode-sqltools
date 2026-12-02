@@ -1,3 +1,4 @@
+import { t } from '../../../../lib/i18n';
 import React, { useCallback } from 'react';
 import DriverIcon from '../../../../components/DriverIcon';
 import Button from '../../../../components/Button';
@@ -68,7 +69,7 @@ const SettingsFormStepWidget = () => {
   if (step !== Step.CONNECTION_FORM) return null;
   return (
     <div className={style.formContainer}>
-      <h5>Connection Settings</h5>
+      <h5>{t('Connection Settings', '连接设置')}</h5>
       <hr />
       <DriverIcon driver={driver} />
       <Form
@@ -110,12 +111,12 @@ SettingsFormStepWidget.Footer = ({
 }) => (
   <footer className={style.footer}>
     <Button bg='var(--vscode-button-background)' fg='var(--vscode-button-foreground)' type='submit'>
-      Save Connection
+      {t('Save Connection', '保存连接')}
     </Button>
     <Button bg='var(--vscode-button-secondaryBackground)' fg='var(--vscode-button-secondaryForeground)' onClick={testConnection} float='right' type='button'>
-      Test Connection
+      {t('Test Connection', '测试连接')}
     </Button>
-    {allowOpen && <a onClick={openConnectionFile}>Open Settings</a>}
+    {allowOpen && <a onClick={openConnectionFile}>{t('Open Settings', '打开设置')}</a>}
   </footer>
 );
 

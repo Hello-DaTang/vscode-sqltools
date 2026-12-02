@@ -8,7 +8,7 @@ function identifier(value: string) {
   return '"' + value.replace(/"/g, '""') + '"';
 }
 function escapeTableName(table: Partial<NSDatabase.ITable>) {
-  return [table.schema || table.catalog, table.label].filter(Boolean).map(identifier).join('.');
+  return [table.schema, table.label].filter(Boolean).map(identifier).join('.');
 }
 function ownerFilter(owner: string) {
   return owner ? ' AND t.owner = ' + literal(owner) : '';
@@ -17,7 +17,7 @@ function ownerFilter(owner: string) {
 const describeTable: IBaseQueries['describeTable'] = queryFactory`
 SELECT * from SYS.ALL_TAB_COLUMNS t
  WHERE t.TABLE_NAME = ${p => literal(p.label)}
- ${p => ownerFilter(p.schema || p.catalog)}
+ ${p => ownerFilter(p.schema)}
  ORDER BY t.COLUMN_NAME
 `;
 
@@ -40,7 +40,7 @@ select t.COLUMN_NAME as "label",
        0 as "isFk"
   from SYS.ALL_TAB_COLUMNS t 
  WHERE t.TABLE_NAME = ${p => literal(p.label)}
- ${p => ownerFilter(p.schema || p.catalog)}
+ ${p => ownerFilter(p.schema)}
  order by
    t.TABLE_NAME, 
    t.COLUMN_ID
@@ -187,7 +187,7 @@ select t.*
           ${p => (p.tables || []).some(t => !!t.label)
           ? 'AND (' + p.tables.filter(t => !!t.label).map(t =>
               '(LOWER(t.TABLE_NAME) = ' + literal(t.label.toLowerCase()) +
-              (t.schema || t.catalog ? ' AND LOWER(t.owner) = ' + literal((t.schema || t.catalog).toLowerCase()) : '') + ')'
+              (t.schema ? ' AND LOWER(t.owner) = ' + literal((t.schema).toLowerCase()) : '') + ')'
             ).join(' OR ') + ')'
           : ''
           }

@@ -56,19 +56,19 @@ export const MenuProvider = ({
         },
       });
     },
-    [state, state.anchorEl]
+    [getOptions, onOpen]
   );
 
   const closeMenu = useCallback(() => {
     setState(initialState);
-  }, [state, state.anchorEl]);
+  }, []);
 
   const onSelect = useCallback(
     (choice: string) => {
       closeMenu();
       onSelectProp && onSelectProp(choice, data || {});
     },
-    [state, state.anchorEl]
+    [closeMenu, onSelectProp, data]
   );
   return (
     <MenuContext.Provider

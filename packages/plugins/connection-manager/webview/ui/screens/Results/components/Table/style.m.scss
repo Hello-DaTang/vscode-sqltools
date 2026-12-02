@@ -1,5 +1,5 @@
 .sortLabel {
-  font-size: 0.9rem;
+  font-size: inherit;
 }
 
 .centered {
@@ -7,10 +7,29 @@
 }
 
 .tableCell {
+  height: 28px;
+  max-height: 28px;
+  box-sizing: border-box;
+  line-height: 22px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap !important;
   user-select: none;
   > code, > span, > small {
     pointer-events: none;
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: inherit;
   }
+}
+.selectedCell {
+  background: var(--vscode-editor-selectionBackground) !important;
+  color: var(--vscode-editor-selectionForeground);
+  box-shadow: inset 0 0 0 1px var(--vscode-focusBorder);
 }
 
 .tableCellSyntax {
@@ -20,16 +39,10 @@
   white-space: nowrap;
 }
 
-.selectedRow {
-  :local(.tableCellSyntax) {
-    white-space: pre !important;
-  }
-}
 
 .filterCell {
   padding: 0;
   background: var(--vscode-input-background);
-  background: red;
 }
 .filterCellActive {
   composes: filterCell;
@@ -37,3 +50,5 @@
   color: var(--vscode-input-placeholderForeground);
   background: var(--vscode-inputOption-activeBackground);
 }
+
+.selectedRow { white-space: nowrap; }

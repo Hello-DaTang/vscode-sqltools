@@ -1,8 +1,10 @@
 import type OracleDBLib from 'oracledb';
 import { buildConnectionString } from '../connection-string';
+import { readOracleDefinition } from './ddl';
+import { buildCellUpdate, editableColumns, OracleEditColumn } from './cell-edit';
 import AbstractDriver from '@sqltools/base-driver';
 import queries from './queries';
-import { IConnectionDriver, MConnectionExplorer, NSDatabase, ContextValue, Arg0 } from '@sqltools/types';
+import { IConnectionDriver, MConnectionExplorer, NSDatabase, ContextValue, Arg0, IQueryOptions, IExpectedResult } from '@sqltools/types';
 import parse from './parser';
 import { v4 as generateId } from 'uuid';
 import {Oracle_Diagnosis_Path} from '../constants';
@@ -107,7 +109,7 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
   public query: (typeof AbstractDriver)['prototype']['query'] = async (query, opt = {}) => {
     const run = () => this.open().then(async (conn): Promise<NSDatabase.IResult[]> => {
       const { requestId } = opt;
-      return new Promise(async (resolve, reject) => {
+      return new Promise(async (resolve) => {
           let currentQuery:string;
           let resultsAgg: NSDatabase.IResult[] = [];
           const messages = [];
@@ -157,16 +159,16 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
                 rowsAffectedAll += res.rowsAffected;
               }
 
-              if(isSelectQueries[i]){
+              if(Array.isArray(res.metaData) || isSelectQueries[i]){
                 selectQueryNum += 1;
               }
 
-              if(isSelectQueries[i]){
+              if(Array.isArray(res.metaData) || isSelectQueries[i]){
                 resultsAgg.push(<NSDatabase.IResult>{
                   requestId,
                   resultId: generateId(),
                   connId: this.getId(),
-                  cols: (res.rows && res.rows.length>0) ? Object.keys(res.rows[0]) : [],
+                  cols: Array.isArray(res.metaData) ? res.metaData.map(column => column.name) : (res.rows?.length ? Object.keys(res.rows[0]) : []),
                   messages,
                   query: q,
                   results: res.rows,
@@ -248,6 +250,114 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
   /** if you need a different way to test your connection, you can set it here.
    * Otherwise by default we open and close the connection only
    */
+  // Metadata and identifiers are resolved by the driver, never by the result grid.
+  private async editMetadata(table: NSDatabase.ITable) {
+    if (!table.schema || String(table.type) !== ContextValue.TABLE) return [];
+    const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
+    return this.queryResults<OracleEditColumn, IExpectedResult<OracleEditColumn>>(`
+      SELECT c.column_name AS "name", c.data_type AS "type", c.identity_column AS "identity", c.hidden_column AS "hidden", c.virtual_column AS "virtual", p.position AS "pk"
+        FROM SYS.ALL_TAB_COLS c
+        LEFT JOIN (
+          SELECT cc.owner, cc.table_name, cc.column_name, cc.position
+          FROM SYS.ALL_CONSTRAINTS k JOIN SYS.ALL_CONS_COLUMNS cc
+            ON cc.owner=k.owner AND cc.constraint_name=k.constraint_name
+          WHERE k.constraint_type='P' AND k.status='ENABLED' AND k.validated='VALIDATED'
+        ) p ON p.owner=c.owner AND p.table_name=c.table_name AND p.column_name=c.column_name
+       WHERE c.owner=${literal(table.schema)} AND c.table_name=${literal(table.label)}
+         AND ((c.hidden_column='NO' AND c.virtual_column='NO') OR p.position IS NOT NULL)`);
+  }
+
+  public async showRecords(table: NSDatabase.ITable, opt: IQueryOptions & { limit: number; page?: number }) {
+    const results = await super.showRecords(table, opt);
+    const result = results[0];
+    if (result && !result.error && result.queryType === 'showRecords') {
+      try {
+        const columns = await this.editMetadata(table);
+        result.editableColumns = editableColumns(columns, result.cols);
+      } catch (error) {
+        this.log.warn('Table is read-only: editing metadata unavailable: %O', error);
+      }
+    }
+    return results;
+  }
+
+  public async updateTableCell(table: NSDatabase.ITable, row: Record<string, any>, column: string, value: string | null) {
+    const columns = await this.editMetadata(table);
+    const { sql, binds } = buildCellUpdate(table, columns, row, column, value);
+    // Use a dedicated session so committing a grid edit cannot commit a user's pending SQL transaction.
+    const lib = this.lib;
+    const connection = await lib.getConnection({
+      user: this.credentials.username, password: this.credentials.password,
+      connectString: buildConnectionString(this.credentials),
+      ...(this.privilege !== 'Normal' ? { privilege: lib[this.privilege] } : {}),
+    });
+    try {
+      const result = await connection.execute(sql, binds, { autoCommit: false });
+      if (result.rowsAffected !== 1) throw new Error('The row changed or is no longer unique. No changes were committed.');
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      await connection.close();
+    }
+  }
+
+  // Each section is an independent result so a restricted DDL/metadata view does not hide the other sections.
+  public async describeTable(table: NSDatabase.ITable, opt: IQueryOptions) {
+    const owner = table.schema;
+    const name = table.label;
+    const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
+    const filter = (alias: string) => `${alias}.owner = ${literal(owner)} AND ${alias}.table_name = ${literal(name)}`;
+    const sections: { section: NSDatabase.IResult['section']; sql: string }[] = [
+      { section: 'columns', sql: `SELECT c.column_id AS "Position", c.column_name AS "Column", c.data_type AS "Type", c.data_length AS "Length", c.data_precision AS "Precision", c.data_scale AS "Scale", c.nullable AS "Nullable", c.data_default AS "Default", m.comments AS "Comment" FROM SYS.ALL_TAB_COLUMNS c LEFT JOIN SYS.ALL_COL_COMMENTS m ON m.owner=c.owner AND m.table_name=c.table_name AND m.column_name=c.column_name WHERE ${filter('c')} ORDER BY c.column_id` },
+      { section: 'ddl', sql: '' },
+      { section: 'indexes', sql: `SELECT i.index_name AS "Index", i.uniqueness AS "Uniqueness", i.index_type AS "Type", i.status AS "Status", c.column_position AS "Position", c.column_name AS "Column", c.descend AS "Order" FROM SYS.ALL_INDEXES i LEFT JOIN SYS.ALL_IND_COLUMNS c ON c.index_owner=i.owner AND c.index_name=i.index_name WHERE i.table_owner=${literal(owner)} AND i.table_name=${literal(name)} ORDER BY i.index_name, c.column_position` },
+      { section: 'keys', sql: `SELECT k.constraint_name AS "Key", CASE k.constraint_type WHEN 'P' THEN 'PRIMARY KEY' WHEN 'U' THEN 'UNIQUE' WHEN 'R' THEN 'FOREIGN KEY' END AS "Type", c.position AS "Position", c.column_name AS "Column", k.r_owner AS "Referenced owner", k.r_constraint_name AS "Referenced key", k.status AS "Status" FROM SYS.ALL_CONSTRAINTS k LEFT JOIN SYS.ALL_CONS_COLUMNS c ON c.owner=k.owner AND c.constraint_name=k.constraint_name WHERE ${filter('k')} AND k.constraint_type IN ('P','U','R') ORDER BY k.constraint_name,c.position` },
+      { section: 'constraints', sql: `SELECT k.constraint_name AS "Constraint", k.constraint_type AS "Type", k.status AS "Status", k.validated AS "Validated", k.search_condition AS "Condition" FROM SYS.ALL_CONSTRAINTS k WHERE ${filter('k')} ORDER BY k.constraint_name` },
+    ];
+    const results: NSDatabase.IResult[] = [];
+    for (const { section, sql } of sections) {
+      if (section === 'ddl') {
+        const result: NSDatabase.IResult = {
+          requestId: opt?.requestId, resultId: generateId(), connId: this.getId(),
+          cols: ['DDL'], results: [], query: 'DDL', messages: [],
+          section, label: section, queryType: 'describeTable', queryParams: table,
+        };
+        try {
+          const ddl = await this.getDefinitionForItem({ item: table });
+          result.results = [{ DDL: ddl }];
+        } catch (error) {
+          result.error = true;
+          result.rawError = error;
+          result.messages = [this.prepareMessage(error?.message || String(error))];
+        }
+        results.push(result);
+      } else {
+        const result = await this.singleQuery(sql, opt);
+        if (result) results.push({ ...result, section, label: section, queryType: 'describeTable', queryParams: table });
+      }
+    }
+    return results;
+  }
+
+  public async getDefinitionForItem({ item }: Arg0<IConnectionDriver['getDefinitionForItem']>) {
+    const objectType = ({ [ContextValue.TABLE]: 'TABLE', [ContextValue.VIEW]: 'VIEW', [ContextValue.INDEX]: 'INDEX', [ContextValue.TRIGGER]: 'TRIGGER', [ContextValue.FUNCTION]: 'FUNCTION', [ContextValue.PROCEDURE]: 'PROCEDURE', [ContextValue.MATERIALIZED_VIEW]: 'MATERIALIZED_VIEW' })[item.type];
+    if (!objectType || !item.schema) throw new Error('DDL is not available for this object.');
+    // Serialize on the existing session, but do not execute DBMS_OUTPUT or
+    // inherit the user's autoCommit/preview row limit for metadata reads.
+    const run = async () => {
+      const conn = await this.open();
+      return readOracleDefinition(async <T>(sql: string, binds: Record<string, string>) => {
+        const result = await conn.execute<T>(sql, binds, { outFormat: this.lib.OUT_FORMAT_OBJECT, autoCommit: false, maxRows: 0 });
+        return result.rows || [];
+      }, item.schema, item.label, objectType);
+    };
+    const result = this.queryTail.then(run);
+    this.queryTail = result.then(() => undefined, () => undefined);
+    return result;
+  }
+
   public async testConnection() {
     await this.checkDependencies();
     const connection = await this.open();

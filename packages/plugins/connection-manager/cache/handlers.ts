@@ -1,7 +1,7 @@
 import Connection from '@sqltools/language-server/src/connection';
 import { NSDatabase } from '@sqltools/types';
 import connectionStateCache, { ACTIVE_CONNECTIONS_KEY, LAST_USED_ID_KEY } from './connections-state.model';
-import { releaseConnectionResults, retainResults } from './query-results.model';
+import { releaseConnectionResults, releaseResults, retainResults } from './query-results.model';
 
 async function CleanUpCache(conn: Connection) {
   if (conn) {
@@ -39,7 +39,12 @@ async function Disconnect(conn: Connection) {
 }
 
 async function QuerySuccess(results: NSDatabase.IResult[]) {
-  return Promise.all(results.map(res => retainResults(res.connId, res.requestId, res)));
+  const seen = new Set<string>();
+  for (const res of results) {
+    const key = JSON.stringify([res.connId, res.requestId]);
+    if (!seen.has(key)) { releaseResults(res.connId, res.requestId); seen.add(key); }
+    retainResults(res.connId, res.requestId, res);
+  }
 }
 
 export default {
