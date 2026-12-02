@@ -127,7 +127,7 @@ export class ConnectionManagerPlugin implements IExtensionPlugin {
   private ext_showRecords = async (node?: SidebarItem<NSDatabase.ITable> | NSDatabase.ITable, opt: IQueryOptions & { page?: number, pageSize?: number } = {}) => {
     try {
       const table = await this._getTable(node);
-      const conn = opt.connId ? (await this.ext_getConnections({ connectedOnly: true, connId: opt.connId })).find(c => getConnectionId(c) === opt.connId) : await this.explorer.getActive();
+      const conn = opt.connId ? (await this.ext_getConnections({ connectedOnly: true, connId: opt.connId })).find(c => c.isConnected && getConnectionId(c) === opt.connId) : await this.explorer.getActive();
       if (!conn) throw new Error('The original connection is no longer active.');
       const view = await this._openResultsWebview(getConnectionId(conn), opt.requestId);
       const payload = await this.client.sendRequest(RunCommandRequest, { conn, command: 'showRecords', args: [table, { ...opt, requestId: view.requestId }] });
@@ -137,12 +137,13 @@ export class ConnectionManagerPlugin implements IExtensionPlugin {
     }
   }
 
-  private ext_describeTable = async (node?: SidebarItem<NSDatabase.ITable> | NSDatabase.ITable) => {
+  private ext_describeTable = async (node?: SidebarItem<NSDatabase.ITable> | NSDatabase.ITable, opt: IQueryOptions = {}) => {
     try {
       const table = await this._getTable(node);
-      const conn = await this.explorer.getActive()
-      const view = await this._openResultsWebview(conn && conn.id, undefined);
-      const payload = await this._runConnectionCommandWithArgs('describeTable', table, { requestId: view.requestId });
+      const conn = opt.connId ? (await this.ext_getConnections({ connId: opt.connId })).find(c => c.isConnected && getConnectionId(c) === opt.connId) : await this.explorer.getActive();
+      if (!conn) throw new Error('The original connection is no longer active.');
+      const view = await this._openResultsWebview(getConnectionId(conn), opt.requestId);
+      const payload = await this.client.sendRequest(RunCommandRequest, { conn, command: 'describeTable', args: [table, { requestId: view.requestId }] });
       this.updateViewResults(view, payload);
     } catch (e) {
       this.errorHandler('Error while describing table records', e);

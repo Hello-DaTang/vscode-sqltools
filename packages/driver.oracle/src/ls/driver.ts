@@ -2,7 +2,7 @@ import type OracleDBLib from 'oracledb';
 import { buildConnectionString } from '../connection-string';
 import AbstractDriver from '@sqltools/base-driver';
 import queries from './queries';
-import { IConnectionDriver, MConnectionExplorer, NSDatabase, ContextValue, Arg0, IQueryOptions } from '@sqltools/types';
+import { IConnectionDriver, MConnectionExplorer, NSDatabase, ContextValue, Arg0, IQueryOptions, IExpectedResult } from '@sqltools/types';
 import parse from './parser';
 import { v4 as generateId } from 'uuid';
 import {Oracle_Diagnosis_Path} from '../constants';
@@ -10,6 +10,8 @@ import fs from 'fs';
 import {performance} from 'perf_hooks'
 
 const toBool = (v: any) => v && (v.toString() === '1' || v.toString().toLowerCase() === 'true' || v.toString().toLowerCase() === 'yes');
+
+interface OracleEditColumn { name: string; type: string; identity: string; pk: string | null; hidden: string; virtual: string; }
 
 export interface PoolConfig{
   // 
@@ -252,8 +254,8 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
   private async editMetadata(table: NSDatabase.ITable) {
     if (!table.schema || String(table.type) !== ContextValue.TABLE) return [];
     const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
-    return this.queryResults<{ name: string; type: string; identity: string; pk: string | null }>(`
-      SELECT c.column_name AS "name", c.data_type AS "type", c.identity_column AS "identity", p.position AS "pk"
+    return this.queryResults<OracleEditColumn, IExpectedResult<OracleEditColumn>>(`
+      SELECT c.column_name AS "name", c.data_type AS "type", c.identity_column AS "identity", c.hidden_column AS "hidden", c.virtual_column AS "virtual", p.position AS "pk"
         FROM SYS.ALL_TAB_COLS c
         LEFT JOIN (
           SELECT cc.owner, cc.table_name, cc.column_name, cc.position
@@ -262,7 +264,7 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
           WHERE k.constraint_type='P' AND k.status='ENABLED' AND k.validated='VALIDATED'
         ) p ON p.owner=c.owner AND p.table_name=c.table_name AND p.column_name=c.column_name
        WHERE c.owner=${literal(table.schema)} AND c.table_name=${literal(table.label)}
-         AND c.hidden_column='NO' AND c.virtual_column='NO'`);
+         AND ((c.hidden_column='NO' AND c.virtual_column='NO') OR p.position IS NOT NULL)`);
   }
 
   private editableType(type: string) {
@@ -288,8 +290,8 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
         const columns = await this.editMetadata(table);
         const keys = columns.filter(c => c.pk != null);
         // The inherited Oracle preview adds a synthetic NO column. Never use it as an identifier.
-        if (keys.length && keys.every(c => c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name))) {
-          result.editableColumns = columns.filter(c => c.pk == null && c.identity !== 'YES' && c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name)).map(c => c.name);
+        if (keys.length && keys.every(c => c.hidden === 'NO' && c.virtual === 'NO' && c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name))) {
+          result.editableColumns = columns.filter(c => c.pk == null && c.hidden === 'NO' && c.virtual === 'NO' && c.identity !== 'YES' && c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name)).map(c => c.name);
         }
       } catch (error) {
         this.log.warn('Table is read-only: editing metadata unavailable: %O', error);
@@ -302,7 +304,7 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
     const columns = await this.editMetadata(table);
     const keys = columns.filter(c => c.pk != null);
     const target = columns.find(c => c.name === column);
-    if (!keys.length || keys.some(c => c.name === 'NO' || !this.editableType(c.type)) || !target || target.pk != null || target.identity === 'YES' || column === 'NO' || !this.editableType(target.type)) {
+    if (!keys.length || keys.some(c => c.hidden !== 'NO' || c.virtual !== 'NO' || c.name === 'NO' || !this.editableType(c.type)) || !target || target.hidden !== 'NO' || target.virtual !== 'NO' || target.pk != null || target.identity === 'YES' || column === 'NO' || !this.editableType(target.type)) {
       throw new Error('This table or column cannot be edited safely.');
     }
     const quote = (name: string) => '"' + name.replace(/"/g, '""') + '"';
@@ -360,7 +362,7 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
     const objectType = ({ [ContextValue.TABLE]: 'TABLE', [ContextValue.VIEW]: 'VIEW', [ContextValue.INDEX]: 'INDEX', [ContextValue.TRIGGER]: 'TRIGGER', [ContextValue.FUNCTION]: 'FUNCTION', [ContextValue.PROCEDURE]: 'PROCEDURE', [ContextValue.MATERIALIZED_VIEW]: 'MATERIALIZED_VIEW' })[item.type];
     if (!objectType || !item.schema) throw new Error('DDL is not available for this object.');
     const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
-    const rows = await this.queryResults<{ DDL: string }>(`SELECT SYS.DBMS_METADATA.GET_DDL('${objectType}', ${literal(item.label)}, ${literal(item.schema)}) AS "DDL" FROM SYS.DUAL`);
+    const rows = await this.queryResults<{ DDL: string }, IExpectedResult<{ DDL: string }>>(`SELECT SYS.DBMS_METADATA.GET_DDL('${objectType}', ${literal(item.label)}, ${literal(item.schema)}) AS "DDL" FROM SYS.DUAL`);
     return rows[0]?.DDL || '';
   }
 
