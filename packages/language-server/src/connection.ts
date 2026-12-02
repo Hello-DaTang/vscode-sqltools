@@ -71,7 +71,7 @@ export default class Connection {
   public async describeTable(table: NSDatabase.ITable, opt: { requestId: InternalID }) {
     const info = await this.conn.describeTable(table, opt).catch(this.decorateException);
 
-    if (info[0]) {
+    if (info[0] && !info[0].label) {
       info[0].label = `Table ${table.label}`;
     }
     return info;

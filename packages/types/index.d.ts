@@ -514,6 +514,7 @@ export namespace NSDatabase {
     page?: number;
     total?: number;
     pageSize?: number;
+    section?: 'columns' | 'ddl' | 'indexes' | 'keys' | 'constraints';
     queryType?: 'showRecords' | 'describeTable';
     queryParams?: { [k: string]: any };
   }

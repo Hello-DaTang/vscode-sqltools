@@ -36,6 +36,7 @@ import SortLabel from './SortLabel';
 import { toRegEx, clipboardInsert } from '../../../../lib/utils';
 import GridRoot from './GridRoot';
 import QueryError from '../QueryError';
+import FooterActions from '../FooterActions';
 import { MenuProvider } from '../../context/MenuContext';
 import useCurrentResult from '../../hooks/useCurrentResult';
 import useContextAction from '../../hooks/useContextAction';
@@ -231,6 +232,7 @@ const Table = ({ setContextState }) => {
     };
   }
   if (!result) return null;
+  if (result.section === 'ddl' && !error) return <Paper square elevation={0} className="result" style={{ flexDirection: 'column', overflow: 'hidden' }}><pre style={{ flex: 1, overflow: 'auto', whiteSpace: 'pre', userSelect: 'text' }}>{rows[0]?.DDL || t('DDL unavailable', 'DDL 不可用')}</pre><FooterActions /></Paper>;
 
   return (
     <CellSelection.Provider value={{ selected, select }}>
