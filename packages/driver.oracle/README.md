@@ -123,3 +123,6 @@ After installing the oracle Driver for SQLTools, you will be able to create conn
 
 
 Thanks to [vscode-sqltools](https://github.com/mtxr/vscode-sqltools), [node-oracledb](https://github.com/oracle/node-oracledb), [older sqltools oracle driver](https://github.com/mickeypearce/vscode-sqltools/tree/master/packages/drivers/oracle)
+## Table browsing and editing
+
+The core displays separate Columns, DDL, Indexes, Keys, and Constraints tabs for Oracle table inspection. DDL access depends on Oracle privileges. Oracle table previews with a visible, supported primary key can edit non-key text columns and safe integer NUMBER values (including NULL). Double-click, F2, or use the context menu to edit a cell. The extension asks before committing; it uses bind parameters, the full primary key, the previous cell value and a separate connection. Zero or multiple affected rows are rolled back. Arbitrary query results, views, key/identity columns, LOBs, dates and unsupported types remain read-only. Oracle treats empty strings as NULL. Other drivers must implement their own update method; the core does not generate dialect-specific UPDATE statements.

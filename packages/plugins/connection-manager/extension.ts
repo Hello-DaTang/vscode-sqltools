@@ -102,14 +102,14 @@ export class ConnectionManagerPlugin implements IExtensionPlugin {
     ], { placeHolder: cell.tableName + '.' + cell.column });
     if (!mode) return;
     const value = mode.value === 'null' ? null : await window.showInputBox({
-      prompt: tr('New value (Oracle treats an empty string as NULL)', '输入新值（Oracle 将空字符串视为 NULL）'),
+      prompt: tr('Enter the new value', '输入新值'),
       value: cell.value == null ? '' : String(cell.value),
     });
     if (value === undefined) return;
     const confirm = tr('Save and commit', '保存并提交');
     const choice = await window.showWarningMessage(
       tr('Update and commit this cell in ', '更新并提交此单元格：') + cell.tableName + '.' + cell.column,
-      { modal: true, detail: tr('Only the row identified by its primary key will be updated.', '仅更新由主键定位的一行。此操作会提交到数据库。') },
+      { modal: true, detail: tr('This edit will be committed to the database.', '此修改会提交到数据库。') },
       confirm
     );
     if (choice !== confirm) return;

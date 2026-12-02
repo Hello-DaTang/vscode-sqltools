@@ -1,5 +1,6 @@
 import type OracleDBLib from 'oracledb';
 import { buildConnectionString } from '../connection-string';
+import { buildCellUpdate, editableColumns, OracleEditColumn } from './cell-edit';
 import AbstractDriver from '@sqltools/base-driver';
 import queries from './queries';
 import { IConnectionDriver, MConnectionExplorer, NSDatabase, ContextValue, Arg0, IQueryOptions, IExpectedResult } from '@sqltools/types';
@@ -10,8 +11,6 @@ import fs from 'fs';
 import {performance} from 'perf_hooks'
 
 const toBool = (v: any) => v && (v.toString() === '1' || v.toString().toLowerCase() === 'true' || v.toString().toLowerCase() === 'yes');
-
-interface OracleEditColumn { name: string; type: string; identity: string; pk: string | null; hidden: string; virtual: string; }
 
 export interface PoolConfig{
   // 
@@ -267,32 +266,13 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
          AND ((c.hidden_column='NO' AND c.virtual_column='NO') OR p.position IS NOT NULL)`);
   }
 
-  private editableType(type: string) {
-    return ['VARCHAR2', 'NVARCHAR2', 'CHAR', 'NCHAR', 'NUMBER'].includes(type);
-  }
-
-  private editBind(value: any, type: string): string | number | null {
-    if (value === null || value === '') return null;
-    if (type === 'NUMBER') {
-      const text = String(value);
-      if (!/^[+-]?\\d+$/.test(text) || !Number.isSafeInteger(Number(text))) throw new Error('Only safely representable integer NUMBER values are supported by cell editing.');
-      return Number(text);
-    }
-    if (typeof value !== 'string') throw new Error('Only text and integer values can be edited.');
-    return value;
-  }
-
   public async showRecords(table: NSDatabase.ITable, opt: IQueryOptions & { limit: number; page?: number }) {
     const results = await super.showRecords(table, opt);
     const result = results[0];
     if (result && !result.error && result.queryType === 'showRecords') {
       try {
         const columns = await this.editMetadata(table);
-        const keys = columns.filter(c => c.pk != null);
-        // The inherited Oracle preview adds a synthetic NO column. Never use it as an identifier.
-        if (keys.length && keys.every(c => c.hidden === 'NO' && c.virtual === 'NO' && c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name))) {
-          result.editableColumns = columns.filter(c => c.pk == null && c.hidden === 'NO' && c.virtual === 'NO' && c.identity !== 'YES' && c.name !== 'NO' && this.editableType(c.type) && result.cols.includes(c.name)).map(c => c.name);
-        }
+        result.editableColumns = editableColumns(columns, result.cols);
       } catch (error) {
         this.log.warn('Table is read-only: editing metadata unavailable: %O', error);
       }
@@ -302,21 +282,7 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
 
   public async updateTableCell(table: NSDatabase.ITable, row: Record<string, any>, column: string, value: string | null) {
     const columns = await this.editMetadata(table);
-    const keys = columns.filter(c => c.pk != null);
-    const target = columns.find(c => c.name === column);
-    if (!keys.length || keys.some(c => c.hidden !== 'NO' || c.virtual !== 'NO' || c.name === 'NO' || !this.editableType(c.type)) || !target || target.hidden !== 'NO' || target.virtual !== 'NO' || target.pk != null || target.identity === 'YES' || column === 'NO' || !this.editableType(target.type)) {
-      throw new Error('This table or column cannot be edited safely.');
-    }
-    const quote = (name: string) => '"' + name.replace(/"/g, '""') + '"';
-    const binds: Record<string, string | number | null> = { newValue: this.editBind(value, target.type), oldValue: this.editBind(row[column], target.type) };
-    const predicates = keys.map((key, index) => {
-      const bound = this.editBind(row[key.name], key.type);
-      if (bound === null) throw new Error('Primary key value is unavailable.');
-      binds['pk' + index] = bound;
-      return quote(key.name) + ' = :pk' + index;
-    });
-    predicates.push('(' + quote(column) + ' = :oldValue OR (' + quote(column) + ' IS NULL AND :oldValue IS NULL))');
-    const sql = 'UPDATE ' + quote(table.schema) + '.' + quote(table.label) + ' SET ' + quote(column) + ' = :newValue WHERE ' + predicates.join(' AND ');
+    const { sql, binds } = buildCellUpdate(table, columns, row, column, value);
     // Use a dedicated session so committing a grid edit cannot commit a user's pending SQL transaction.
     const lib = this.lib;
     const connection = await lib.getConnection({
