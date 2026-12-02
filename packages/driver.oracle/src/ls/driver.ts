@@ -157,16 +157,16 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
                 rowsAffectedAll += res.rowsAffected;
               }
 
-              if(isSelectQueries[i]){
+              if(Array.isArray(res.metaData) || isSelectQueries[i]){
                 selectQueryNum += 1;
               }
 
-              if(isSelectQueries[i]){
+              if(Array.isArray(res.metaData) || isSelectQueries[i]){
                 resultsAgg.push(<NSDatabase.IResult>{
                   requestId,
                   resultId: generateId(),
                   connId: this.getId(),
-                  cols: (res.rows && res.rows.length>0) ? Object.keys(res.rows[0]) : [],
+                  cols: Array.isArray(res.metaData) ? res.metaData.map(column => column.name) : (res.rows?.length ? Object.keys(res.rows[0]) : []),
                   messages,
                   query: q,
                   results: res.rows,
