@@ -1,5 +1,6 @@
 import type OracleDBLib from 'oracledb';
 import { buildConnectionString } from '../connection-string';
+import { readOracleDefinition } from './ddl';
 import { buildCellUpdate, editableColumns, OracleEditColumn } from './cell-edit';
 import AbstractDriver from '@sqltools/base-driver';
 import queries from './queries';
@@ -308,18 +309,34 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
     const name = table.label;
     const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
     const filter = (alias: string) => `${alias}.owner = ${literal(owner)} AND ${alias}.table_name = ${literal(name)}`;
-    const objectType = String(table.type) === ContextValue.VIEW ? 'VIEW' : 'TABLE';
     const sections: { section: NSDatabase.IResult['section']; sql: string }[] = [
       { section: 'columns', sql: `SELECT c.column_id AS "Position", c.column_name AS "Column", c.data_type AS "Type", c.data_length AS "Length", c.data_precision AS "Precision", c.data_scale AS "Scale", c.nullable AS "Nullable", c.data_default AS "Default", m.comments AS "Comment" FROM SYS.ALL_TAB_COLUMNS c LEFT JOIN SYS.ALL_COL_COMMENTS m ON m.owner=c.owner AND m.table_name=c.table_name AND m.column_name=c.column_name WHERE ${filter('c')} ORDER BY c.column_id` },
-      { section: 'ddl', sql: `SELECT SYS.DBMS_METADATA.GET_DDL('${objectType}', ${literal(name)}, ${literal(owner)}) AS "DDL" FROM SYS.DUAL` },
+      { section: 'ddl', sql: '' },
       { section: 'indexes', sql: `SELECT i.index_name AS "Index", i.uniqueness AS "Uniqueness", i.index_type AS "Type", i.status AS "Status", c.column_position AS "Position", c.column_name AS "Column", c.descend AS "Order" FROM SYS.ALL_INDEXES i LEFT JOIN SYS.ALL_IND_COLUMNS c ON c.index_owner=i.owner AND c.index_name=i.index_name WHERE i.table_owner=${literal(owner)} AND i.table_name=${literal(name)} ORDER BY i.index_name, c.column_position` },
       { section: 'keys', sql: `SELECT k.constraint_name AS "Key", CASE k.constraint_type WHEN 'P' THEN 'PRIMARY KEY' WHEN 'U' THEN 'UNIQUE' WHEN 'R' THEN 'FOREIGN KEY' END AS "Type", c.position AS "Position", c.column_name AS "Column", k.r_owner AS "Referenced owner", k.r_constraint_name AS "Referenced key", k.status AS "Status" FROM SYS.ALL_CONSTRAINTS k LEFT JOIN SYS.ALL_CONS_COLUMNS c ON c.owner=k.owner AND c.constraint_name=k.constraint_name WHERE ${filter('k')} AND k.constraint_type IN ('P','U','R') ORDER BY k.constraint_name,c.position` },
       { section: 'constraints', sql: `SELECT k.constraint_name AS "Constraint", k.constraint_type AS "Type", k.status AS "Status", k.validated AS "Validated", k.search_condition AS "Condition" FROM SYS.ALL_CONSTRAINTS k WHERE ${filter('k')} ORDER BY k.constraint_name` },
     ];
     const results: NSDatabase.IResult[] = [];
     for (const { section, sql } of sections) {
-      const result = await this.singleQuery(sql, opt);
-      if (result) results.push({ ...result, section, label: section, queryType: 'describeTable', queryParams: table });
+      if (section === 'ddl') {
+        const result: NSDatabase.IResult = {
+          requestId: opt?.requestId, resultId: generateId(), connId: this.getId(),
+          cols: ['DDL'], results: [], query: 'DDL', messages: [],
+          section, label: section, queryType: 'describeTable', queryParams: table,
+        };
+        try {
+          const ddl = await this.getDefinitionForItem({ item: table });
+          result.results = [{ DDL: ddl }];
+        } catch (error) {
+          result.error = true;
+          result.rawError = error;
+          result.messages = [this.prepareMessage(error?.message || String(error))];
+        }
+        results.push(result);
+      } else {
+        const result = await this.singleQuery(sql, opt);
+        if (result) results.push({ ...result, section, label: section, queryType: 'describeTable', queryParams: table });
+      }
     }
     return results;
   }
@@ -327,9 +344,18 @@ export default class OracleDriver extends AbstractDriver<OracleDBLib.Connection,
   public async getDefinitionForItem({ item }: Arg0<IConnectionDriver['getDefinitionForItem']>) {
     const objectType = ({ [ContextValue.TABLE]: 'TABLE', [ContextValue.VIEW]: 'VIEW', [ContextValue.INDEX]: 'INDEX', [ContextValue.TRIGGER]: 'TRIGGER', [ContextValue.FUNCTION]: 'FUNCTION', [ContextValue.PROCEDURE]: 'PROCEDURE', [ContextValue.MATERIALIZED_VIEW]: 'MATERIALIZED_VIEW' })[item.type];
     if (!objectType || !item.schema) throw new Error('DDL is not available for this object.');
-    const literal = (value: string) => "'" + value.replace(/'/g, "''") + "'";
-    const rows = await this.queryResults<{ DDL: string }, IExpectedResult<{ DDL: string }>>(`SELECT SYS.DBMS_METADATA.GET_DDL('${objectType}', ${literal(item.label)}, ${literal(item.schema)}) AS "DDL" FROM SYS.DUAL`);
-    return rows[0]?.DDL || '';
+    // Serialize on the existing session, but do not execute DBMS_OUTPUT or
+    // inherit the user's autoCommit/preview row limit for metadata reads.
+    const run = async () => {
+      const conn = await this.open();
+      return readOracleDefinition(async <T>(sql: string, binds: Record<string, string>) => {
+        const result = await conn.execute<T>(sql, binds, { outFormat: this.lib.OUT_FORMAT_OBJECT, autoCommit: false, maxRows: 0 });
+        return result.rows || [];
+      }, item.schema, item.label, objectType);
+    };
+    const result = this.queryTail.then(run);
+    this.queryTail = result.then(() => undefined, () => undefined);
+    return result;
   }
 
   public async testConnection() {
